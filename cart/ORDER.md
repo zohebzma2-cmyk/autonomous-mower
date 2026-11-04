@@ -37,7 +37,7 @@ Reference machine: Gravely ZT 52" · Date: 2026-06-26 · Prices verified live th
 | 23 | SanDisk Extreme 64 GB microSDXC A2 V30 | SDSQXAH-064G | 1 | 34.85 |
 | | **Amazon subtotal** | | | **≈ 908.90** |
 
-Already selected in the cart (Zohebzma@gmail.com) — review and place when ready. Nothing checked out.
+Already selected in the cart — review and place when ready. Nothing checked out.
 
 **Swap-to-save options before you order:** microSD $34.85 and conformal $49.99 are 3rd-party/large-can —
 cheaper equivalents exist (1-pack microSD ~$13, 55 ml brush-on 422B ~$15) if you want to trim ~$55.

@@ -3,7 +3,7 @@
 # Generate amazon_cart.html and ebay_cart.html from one verified product model.
 # Data sourced 2026-06-26 by research agents (see cart/research/*.md). Prices:
 #   v=verified off live page; e=estimate (listing real, price not rendered to fetch).
-import html, json
+import html, json, os
 
 A="https://www.amazon.com"; E="https://www.ebay.com"
 # fields: name, qty, phase, amazon(url,price,verified,note), ebay(...), direct(url,price,note)
@@ -214,5 +214,5 @@ function copyList(){{navigator.clipboard.writeText(L.join("\\n")).then(()=>toast
 </script></body></html>"""
 
 for market,fn in [("amazon","amazon_cart.html"),("ebay","ebay_cart.html")]:
-    open(f"/Users/zohebalvi2/autonomous-mower/cart/{fn}","w").write(render(market))
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), fn),"w").write(render(market))
     print(f"wrote {fn}  (est subtotal ${est_total(market):,.0f})")

@@ -2,7 +2,7 @@
 
 Compiled 2026-06-25. Every number below is tied to a manufacturer/official source URL.
 **Never design to a "rounded" distributor number** where an official drawing dimension exists.
-Vendor CAD downloaded to `/Users/zohebalvi2/autonomous-mower/cad/vendor/`.
+Vendor CAD downloaded to `cad/vendor/`.
 
 ---
 
