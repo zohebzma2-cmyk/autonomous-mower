@@ -70,8 +70,8 @@ Run `cad/vendor/fetch_vendor_cad.sh` to download the verified free files into `c
 The 24 brackets are designed as 3D prints (ASA/PETG). To make them in **6061 aluminum** (or 304/316 stainless), split them by geometry:
 
 ### 3a. Which part → which process (from `cad/stl/MANIFEST.csv`)
-- **Flat / thin plates → laser-cut sheet (+ bend)** — deliver **DXF**: `estop_face` (4 mm), `relay_lid` (6 mm), `badge` (4 mm), `upper_shelf` (10 mm), `lapbar_yoke_top/bottom` (10 mm), `lidar_top_plate` (14 mm), `gps_top_plate` (24 mm).
-- **3D geometry (pockets, bosses, contours) → CNC milled** — deliver **STEP**: the clamps (`gps_clamp_a/b`, `rail_anchor_*`), masts (`lidar_mast_*`), `estop_pedestal_a/b`, `camera_base/cradle`, `relay_box`, `throttle_servo_bracket`, `box_foot`, `equipment_plate`.
+- **Flat / thin plates → laser-cut sheet (+ bend)** — deliver **DXF**: `estop_face` (4 mm), `relay_lid` (6 mm), `badge` (4 mm), `upper_shelf` (10 mm), `lidar_top_plate` (14 mm), `gps_top_plate` (24 mm).
+- **3D geometry (pockets, bosses, contours) → CNC milled** — deliver **STEP**: the clamps (`gps_clamp_a/b`, `rail_anchor_*`, `lapbar_yoke_*`), masts (`lidar_mast_*`), `estop_pedestal_a/b`, `camera_base/cradle`, `relay_box`, `throttle_servo_bracket`, `box_foot`, `equipment_plate`.
 
 Flat DXFs for the sheet-metal parts are exported to `cad/dxf/` by `cad/export_dxf.sh`.
 

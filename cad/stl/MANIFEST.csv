@@ -1,11 +1,11 @@
 part,stl,bbox_x,bbox_y,bbox_z,fits_145
 PRINT_box_foot,stl/PRINT_box_foot.stl,40.0,40.0,26.0,YES
 PRINT_equipment_plate,stl/PRINT_equipment_plate.stl,140.0,140.0,38.0,YES
-PRINT_upper_shelf,stl/PRINT_upper_shelf.stl,139.3,124.0,10.0,YES
-PRINT_lapbar_yoke_bottom,stl/PRINT_lapbar_yoke_bottom.stl,127.1,46.0,10.0,YES
-PRINT_lapbar_yoke_top,stl/PRINT_lapbar_yoke_top.stl,68.0,46.0,10.0,YES
-PRINT_rail_anchor_bottom,stl/PRINT_rail_anchor_bottom.stl,57.0,71.1,46.0,YES
-PRINT_rail_anchor_top,stl/PRINT_rail_anchor_top.stl,57.0,28.4,46.0,YES
+PRINT_upper_shelf,stl/PRINT_upper_shelf.stl,124.0,124.0,10.0,YES
+PRINT_lapbar_yoke_bottom,stl/PRINT_lapbar_yoke_bottom.stl,46.2,66.0,24.0,YES
+PRINT_lapbar_yoke_top,stl/PRINT_lapbar_yoke_top.stl,19.9,66.0,24.0,YES
+PRINT_rail_anchor_bottom,stl/PRINT_rail_anchor_bottom.stl,86.7,45.4,60.0,YES
+PRINT_rail_anchor_top,stl/PRINT_rail_anchor_top.stl,117.6,93.1,60.0,YES
 PRINT_gps_clamp_a,stl/PRINT_gps_clamp_a.stl,104.0,57.6,50.0,YES
 PRINT_gps_clamp_b,stl/PRINT_gps_clamp_b.stl,104.0,37.6,50.0,YES
 PRINT_gps_top_plate,stl/PRINT_gps_top_plate.stl,96.0,96.0,24.0,YES
@@ -25,9 +25,9 @@ PRINT_throttle_servo_bracket,stl/PRINT_throttle_servo_bracket.stl,56.9,44.0,42.0
 PRINT_badge,stl/PRINT_badge.stl,114.0,34.0,4.0,YES
 PRINT_blower_cradle_bottom,stl/PRINT_blower_cradle_bottom.stl,86.0,69.0,16.0,YES
 PRINT_blower_cradle_top,stl/PRINT_blower_cradle_top.stl,86.0,50.0,16.0,YES
+PRINT_boom_base_plate,stl/PRINT_boom_base_plate.stl,110.0,110.0,8.0,YES
 PRINT_chute_ring_hold,stl/PRINT_chute_ring_hold.stl,140.0,140.0,44.0,YES
 PRINT_chute_ring_strike,stl/PRINT_chute_ring_strike.stl,140.0,140.0,13.0,YES
-PRINT_boom_base_plate,stl/PRINT_boom_base_plate.stl,110.0,110.0,8.0,YES
 PRINT_duct_adapter,stl/PRINT_duct_adapter.stl,136.0,112.0,64.0,YES
 PRINT_dump_clevis,stl/PRINT_dump_clevis.stl,64.0,44.0,34.0,YES
 PRINT_sprayer_ctrl_mount,stl/PRINT_sprayer_ctrl_mount.stl,84.0,64.0,11.0,YES

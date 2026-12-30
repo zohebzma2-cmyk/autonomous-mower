@@ -38,18 +38,18 @@ def dims():
 class Linkage:
     """Actuator pin-to-pin geometry in the bar's swing plane (mm). clamp_r = pin height up the bar."""
 
-    def __init__(self, d, clamp_r=80.0, anchor=None, neutral=None):
-        self.d, self.r = d, clamp_r
+    def __init__(self, d, clamp_r=None, anchor=None, neutral=None):
+        self.d, self.r, self.off = d, d["pin_r"] if clamp_r is None else clamp_r, d["pin_off"]
         self.neutral = neutral or d["act_min"] + d["act_stroke"] / 2
-        dy = d["lap_spacing"] / 2 - d["frame_w"] / 2
-        if anchor is None:                                       # rail top, as modelled in the CAD
-            az = d["rail_z"] + d["rail"] + 40 - d["lap_z"]
-            anchor = (-math.sqrt(self.neutral**2 - (clamp_r - az)**2 - dy**2), az)
-        self.a, self.dy = anchor, dy
+        dy = d["lap_spacing"] / 2 - d["frame_w"] / 2 - d["anchor_y"]
+        az = d["rail_z"] + d["rail_h"] + d["anchor_h"] - d["lap_z"] if anchor is None else anchor
+        self.a = (-self.off - math.sqrt(self.neutral**2 - (self.r - az)**2 - dy**2), az)   # anchor pin from the pivot
+        self.dy = dy
         self.swing = math.asin(d["lap_travel"] / 2 / d["clamp_h"])   # neutral -> full, rad
 
-    def length(self, th):
-        x, z = self.r * math.sin(th) - self.a[0], self.r * math.cos(th) - self.a[1]
+    def length(self, th):                                        # the yoke pin sits `off` behind the bar
+        x = self.r * math.sin(th) - self.off * math.cos(th) - self.a[0]
+        z = self.r * math.cos(th) + self.off * math.sin(th) - self.a[1]
         return math.sqrt(x * x + z * z + self.dy**2)
 
     def arm(self, th=0.0):                                       # mm of stroke per rad = moment arm

@@ -49,11 +49,11 @@ module upper_shelf() {
     difference() {
         union() {
             linear_extrude(PLATE_T) rrect([124,124], 6);
-            // FC standoffs (left) — slotted so it fits varied FC hole patterns
-            translate([-30, 0, PLATE_T]) hole_grid(FC_HOLE_DX, FC_HOLE_DY)
+            // FC standoffs (rear) — side by side with the RTK board, two of them hung off the plate edge
+            translate([0, 30, PLATE_T]) hole_grid(FC_HOLE_DX, FC_HOLE_DY)
                 post(6);
-            // RTK standoffs (right)
-            translate([34, 0, PLATE_T]) hole_grid(RTK_L-10, RTK_W-10) post(6);
+            // RTK standoffs (front)
+            translate([0, -30, PLATE_T]) hole_grid(RTK_L-10, RTK_W-10) post(6);
         }
         // holes that drop onto the 4 tall posts (M3 clearance + counterbore)
         for (x=[-1,1], y=[-1,1]) translate([x*55, y*55, 0])

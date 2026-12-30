@@ -5,8 +5,8 @@ Reads the OpenSCAD 2D outline SVGs (run export_dxf.sh first, which also leaves
 drawings/*.svg) + stl/MANIFEST.csv, and writes drawings/<part>_drawing.pdf.
 Deps: pip install cairosvg.  Pair each PDF with its dxf/<part>.dxf for the shop."""
 import re, csv, os, cairosvg
-names={'PRINT_estop_face':'E-stop face','PRINT_relay_lid':'Relay lid','PRINT_badge':'Nameplate badge','PRINT_upper_shelf':'Upper shelf','PRINT_lapbar_yoke_top':'Lap-bar yoke (upper)','PRINT_lapbar_yoke_bottom':'Lap-bar yoke (lower)','PRINT_lidar_top_plate':'LiDAR top plate','PRINT_gps_top_plate':'GPS antenna plate'}
-th={'PRINT_estop_face':3,'PRINT_relay_lid':6,'PRINT_badge':3,'PRINT_upper_shelf':10,'PRINT_lapbar_yoke_top':10,'PRINT_lapbar_yoke_bottom':10,'PRINT_lidar_top_plate':14,'PRINT_gps_top_plate':24}
+names={'PRINT_estop_face':'E-stop face','PRINT_relay_lid':'Relay lid','PRINT_badge':'Nameplate badge','PRINT_upper_shelf':'Upper shelf','PRINT_lidar_top_plate':'LiDAR top plate','PRINT_gps_top_plate':'GPS antenna plate'}
+th={'PRINT_estop_face':3,'PRINT_relay_lid':6,'PRINT_badge':3,'PRINT_upper_shelf':10,'PRINT_lidar_top_plate':14,'PRINT_gps_top_plate':24}
 HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
 mani={r['part']:r for r in csv.DictReader(open('stl/MANIFEST.csv'))}
 def sheet(part):

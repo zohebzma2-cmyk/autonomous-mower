@@ -37,7 +37,7 @@ o = ap.parse_args()
 AP = os.environ.get("ARDUPILOT", os.path.expanduser("~/Developer/ardupilot"))
 d = dims()
 ASSUME["act_v_free"] *= o.act_speed; ASSUME["act_v_load"] *= o.act_speed
-link = Linkage(d) if o.link != "level" else Linkage(d, 80, anchor=(-math.sqrt(Linkage(d).neutral**2 - Linkage(d).dy**2), 80))
+link = Linkage(d) if o.link != "level" else Linkage(d, anchor=d["pin_r"])
 M = Machine(d, link, ideal=o.link == "ideal")
 log, done = [], threading.Event()
 

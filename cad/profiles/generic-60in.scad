@@ -16,6 +16,7 @@ LAP_BAR_CLAMP_HEIGHT = 250;    // [MEASURE]
 FRAME_TUBE_W         = 50.8;   // [MEASURE] some frames are 38 (1.5") — measure
 FRAME_TUBE_H         = 50.8;
 FRAME_TUBE_WALL      = 4.0;
+FRONT_BEAM_W         = 50.8;   // [MEASURE] cross tube the LiDAR mast + e-stop clamp to
 SEAT_WIDTH           = 500;    // [MEASURE] suspension seats differ a lot
 SEAT_DEPTH           = 450;    // [MEASURE]
 THROTTLE_LEVER_OD    = 8.0;    // [MEASURE]

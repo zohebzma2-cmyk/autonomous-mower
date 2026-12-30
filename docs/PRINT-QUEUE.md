@@ -10,7 +10,7 @@ factor) — **the slicer's number wins**. Print the brim-baked files in
 | Part | Qty | Bounding box (mm) | ~grams | ~hours |
 |---|---|---|---|---|
 | equipment_plate | 1 | 140.0 × 140.0 × 38.0 | 60 g | 3.3 h |
-| upper_shelf | 1 | 139.3 × 124.0 × 10.0 | 42 g | 2.3 h |
+| upper_shelf | 1 | 124.0 × 124.0 × 10.0 | 42 g | 2.3 h |
 | box_foot | 1 | 40.0 × 40.0 × 26.0 | 8 g | 0.4 h |
 | relay_box | 1 | 76.0 × 56.0 × 45.0 | 29 g | 1.6 h |
 | relay_lid | 1 | 76.0 × 56.0 × 6.0 | 9 g | 0.5 h |
@@ -23,10 +23,10 @@ factor) — **the slicer's number wins**. Print the brim-baked files in
 
 | Part | Qty | Bounding box (mm) | ~grams | ~hours |
 |---|---|---|---|---|
-| lapbar_yoke_bottom | 1 | 127.1 × 46.0 × 10.0 | 21 g | 1.1 h |
-| lapbar_yoke_top | 1 | 68.0 × 46.0 × 10.0 | 17 g | 0.9 h |
-| rail_anchor_bottom | 1 | 57.0 × 71.1 × 46.0 | 9 g | 0.5 h |
-| rail_anchor_top | 1 | 57.0 × 28.4 × 46.0 | 5 g | 0.3 h |
+| lapbar_yoke_bottom | 1 | 46.2 × 66.0 × 24.0 | 23 g | 1.3 h |
+| lapbar_yoke_top | 1 | 19.9 × 66.0 × 24.0 | 17 g | 0.9 h |
+| rail_anchor_bottom | 1 | 86.7 × 45.4 × 60.0 | 57 g | 3.2 h |
+| rail_anchor_top | 1 | 117.6 × 93.1 × 60.0 | 134 g | 7.4 h |
 | throttle_servo_bracket | 1 | 56.9 × 44.0 × 42.0 | 15 g | 0.9 h |
 
 ## Weekend 3 — sensors (masts + mounts)
@@ -77,4 +77,4 @@ factor) — **the slicer's number wins**. Print the brim-baked files in
 | baseline_tee | 1 | 36.0 × 64.0 × 62.0 | 75 g | 4.2 h |
 | baseline_ant_plate | 2 | 96.0 × 96.0 × 36.0 | 78 g | 4.3 h |
 
-**Totals: ≈ 1779 g (~1.8 kg spool budget) · ≈ 99 printer-hours** (mostly unattended; batch small parts per plate).
+**Totals: ≈ 1959 g (~2.0 kg spool budget) · ≈ 109 printer-hours** (mostly unattended; batch small parts per plate).

@@ -67,7 +67,7 @@ module retro_actuators()                               // 2) rail up to each lap
     }
 
 module retro_gps() {                                   // 3) GPS mast, antenna high & clear
-    c_mast() translate([GPS_MAST_X-20, GPS_MAST_Y-20, M_RAIL_Z+M_RAIL]) cube([40, 40, M_SEAT_Z+240-M_RAIL_Z-M_RAIL]);  // fabricated post (no ROPS)
+    c_mast() translate([GPS_MAST_X-20, GPS_MAST_Y-20, M_RAIL_TOP]) cube([40, 40, M_SEAT_Z+240-M_RAIL_TOP]);  // fabricated post (no ROPS)
     translate([GPS_MAST_X, GPS_MAST_Y, M_SEAT_Z+200]) {
         px_mast(560);
         if (!DUAL_ANTENNA) translate([0,0,560]) px_gps_ant();  // dual: antennas ride the crossbar
@@ -75,13 +75,13 @@ module retro_gps() {                                   // 3) GPS mast, antenna h
 }
 
 module retro_lidar()                                   // 4) LiDAR on a front mast
-    translate([M_WHEELBASE-60, 0, M_REAR_WHEEL_D/2+M_RAIL]) {
+    translate([M_BEAM_X, 0, M_RAIL_Z+FRONT_BEAM_W]) {
         px_mast(255);
         translate([0,0,255]) px_lidar();
     }
 
 module retro_camera()                                  // 5) camera below the LiDAR
-    translate([M_WHEELBASE-30, 0, M_REAR_WHEEL_D/2+M_RAIL+180])
+    translate([M_BEAM_X+30, 0, M_RAIL_Z+FRONT_BEAM_W+180])
         rotate([0,15,0]) px_camera();
 
 module retro_estop()                                   // 6) e-stop at the rear of the right console top
@@ -118,11 +118,11 @@ module px_display() {
     }
     color([0.05,0.07,0.10]) translate([-TD2_ACTIVE_L/2, -TD2_ACTIVE_W/2, TD2_H]) cube([TD2_ACTIVE_L, TD2_ACTIVE_W, 0.6]);
 }
-module retro_display()                                 // on the brain-box lid, facing the right-side
-    translate([M_SEAT_X + 20, 0, M_SEAT_Z+25+52+52.5]) {   // (e-stop) side, tilted up 20 deg
+module retro_display()                                 // yoke on the box's right wall, facing the e-stop side, tilted up
+    translate([M_SEAT_X, 80, M_SEAT_Z+25+66]) rotate([-90,0,0]) {   // 20 deg; on the lid it hit the grips at full reverse
         c_brain() for (sx=[-1,1]) translate([sx*52.3, 0, 0]) translate([-3,-12,0]) cube([6, 24, 96]);
         c_brain() translate([-55.3, -20, 0]) cube([110.6, 40, 6]);
-        translate([0, -10, 82]) rotate([-70,0,0]) translate([0,0,6]) px_display();
+        translate([0, 0, 82]) rotate([20,0,0]) translate([0,0,6]) px_display();
     }
 
 // 9) dual-antenna moving baseline (upgrade): tee + crossbar + two plated antennas

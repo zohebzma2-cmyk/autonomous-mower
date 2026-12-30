@@ -6,7 +6,7 @@ import math
 from model import ASSUME, Linkage, Machine, dims
 
 d = dims()
-LEVEL = lambda: Linkage(d, 80, anchor=(-math.sqrt(Linkage(d).neutral**2 - Linkage(d).dy**2), 80))  # noqa: E731
+LEVEL = lambda: Linkage(d, anchor=d["pin_r"])  # noqa: E731
 
 
 def drive(M, l, r, T, **k):

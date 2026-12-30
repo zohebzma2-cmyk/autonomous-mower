@@ -3,7 +3,7 @@
 //  CONTROLS / SAFETY BRACKETS  —  autonomous zero-turn mower retrofit
 //  Three independent 3D-printable parts (all fit the 150mm FlashForge bed):
 //    1) E-STOP pedestal   — 22mm mushroom button on a reachable, slap-able post
-//                           that split-clamps (M5) to the 50.8mm frame tube.
+//                           that split-clamps (M5) to the 2" square front axle beam.
 //    2) PTO relay box      — weather-resistant box (gasket groove + glands) for
 //                           a standard 5-pin automotive relay + spade blocks.
 //    3) Throttle servo bracket — holds a hobby servo so its horn pulls the
@@ -21,7 +21,7 @@ RELAY         = [28, 28, 35];          // standard 5-pin automotive relay (L W H
 // ---- Local design constants (new — not redefining params/utils) ------------
 CL_WALL   = 5;                         // frame-tube clamp wall thickness
 CL_LEN    = 50;                        // clamp length along the tube axis (Y)
-CL_BW     = FRAME_TUBE_W + 2*CL_WALL;  // clamp block outer width (X)
+CL_BW     = FRONT_BEAM_W + 2*CL_WALL;  // clamp block outer width (X)
 CL_EAR    = 16;                        // bolt-ear width each side
 POST_H    = 94;                        // pedestal post height (keeps part <145mm bed)
 POST_LEAN = 18;                        // post lean angle (toward the operator)
@@ -34,16 +34,16 @@ ESTOP_FACE_HOLES = ESTOP_BEZEL_DIA+8;  // M4 corner-mount hole spacing (~48)
 //  THE HARDWARE KILL. The red mushroom must be wired so pressing it cuts
 //  ACTUATOR power AND drops the PTO/ignition relay (see relay box below) —
 //  it is a physical interlock, independent of the companion computer.
-//  Two-piece split clamp (M5) grips the 50.8mm frame tube; an angled post
+//  Two-piece split clamp (M5) grips the 2" front axle beam; an angled post
 //  stands the button up where a person beside the mower can SLAP it.
 // ============================================================================
 
 // One half of the square frame-tube split clamp. Tube axis runs along Y.
 // Bottom half occupies z[-(FT/2+wall), 0]; top half z[0, FT/2+wall].
 module estop_clamp_half(half="bottom") {
-    hh = FRAME_TUBE_W/2 + CL_WALL;          // height of this half-shell
+    hh = FRONT_BEAM_W/2 + CL_WALL;          // height of this half-shell
     z0 = (half=="top") ? 0 : -hh;           // base z of this half block
-    bz = (half=="top") ? 0 : -FRAME_TUBE_W/2; // base z of the half-bore
+    bz = (half=="top") ? 0 : -FRONT_BEAM_W/2; // base z of the half-bore
     difference() {
         union() {
             // main half block (centred X & Y)
@@ -53,8 +53,8 @@ module estop_clamp_half(half="bottom") {
             translate([ CL_BW/2,        -CL_LEN/2, z0]) cube([CL_EAR, CL_LEN, hh]);
         }
         // half-bore for the square frame tube
-        translate([-(FRAME_TUBE_W+SLOP)/2, -CL_LEN/2-EPS, bz-SLOP/2])
-            cube([FRAME_TUBE_W+SLOP, CL_LEN+2*EPS, FRAME_TUBE_W/2+SLOP]);
+        translate([-(FRONT_BEAM_W+SLOP)/2, -CL_LEN/2-EPS, bz-SLOP/2])
+            cube([FRONT_BEAM_W+SLOP, CL_LEN+2*EPS, FRONT_BEAM_W/2+SLOP]);
         // M5 clamp bolts through the ears (2 per side, along Z)
         for (s=[-1,1], y=[-1,1])
             translate([s*(CL_BW/2+CL_EAR/2), y*CL_LEN/4, 0])
@@ -64,7 +64,7 @@ module estop_clamp_half(half="bottom") {
 
 // Angled post + button mounting pad, growing off the TOP clamp half.
 module estop_post() {
-    z0 = FRAME_TUBE_W/2 + CL_WALL;          // top face of the top clamp half
+    z0 = FRONT_BEAM_W/2 + CL_WALL;          // top face of the top clamp half
     dy = POST_H*tan(POST_LEAN);             // lean offset in +Y
     // leaning tapered column (hull of a base slab and a top slab)
     hull() {

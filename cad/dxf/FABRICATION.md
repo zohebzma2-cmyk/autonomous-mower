@@ -11,9 +11,7 @@ Send this sheet **plus the referenced files** to the shop (SendCutSend, OSH Cut,
 ## A. Flat parts — laser-cut sheet (send the DXF)  ✅ files ready in `dxf/`
 | Part | File | Size (W × H) | Thickness | Qty |
 |---|---|---|---|---|
-| Upper shelf | `dxf/PRINT_upper_shelf.dxf` | 139 × 124 mm | 10 mm | 1 |
-| Lap-bar yoke (lower) | `dxf/PRINT_lapbar_yoke_bottom.dxf` | 127 × 46 mm | 10 mm | 1 |
-| Lap-bar yoke (upper) | `dxf/PRINT_lapbar_yoke_top.dxf` | 68 × 46 mm | 10 mm | 1 |
+| Upper shelf | `dxf/PRINT_upper_shelf.dxf` | 124 × 124 mm | 10 mm | 1 |
 | GPS antenna plate | `dxf/PRINT_gps_top_plate.dxf` | 60 × 60 mm | 24 mm | 1 |
 | LiDAR top plate | `dxf/PRINT_lidar_top_plate.dxf` | 124 × 124 mm | 14 mm | 1 |
 | E-stop face | `dxf/PRINT_estop_face.dxf` | 58 × 58 mm | 3 mm | 1 |
@@ -27,8 +25,10 @@ These have pockets/bosses/contours → CNC from billet. **STL is not machinable*
 |---|---|---|---|
 | Enclosure foot | `step/PRINT_box_foot.step` | 40 × 40 × 26 mm | 1 |
 | Equipment plate | `step/PRINT_equipment_plate.step` | 140 × 140 × 38 mm | 1 |
-| Frame-rail anchor (lower) | `step/PRINT_rail_anchor_bottom.step` † | 57 × 71 × 46 mm | 1 |
-| Frame-rail anchor (upper) | `step/PRINT_rail_anchor_top.step` † | 57 × 28 × 46 mm | 1 |
+| Frame-rail anchor (lower) | `step/PRINT_rail_anchor_bottom.step` † | 87 × 45 × 60 mm | 2 |
+| Frame-rail anchor (upper) | `step/PRINT_rail_anchor_top.step` † | 118 × 93 × 60 mm | 2 |
+| Lap-bar yoke (lower) | `step/PRINT_lapbar_yoke_bottom.step` | 46 × 66 × 24 mm | 2 |
+| Lap-bar yoke (upper) | `step/PRINT_lapbar_yoke_top.step` | 20 × 66 × 24 mm | 2 |
 | GPS mast clamp A | `step/PRINT_gps_clamp_a.step` | 104 × 58 × 50 mm | 1 |
 | GPS mast clamp B | `step/PRINT_gps_clamp_b.step` | 104 × 38 × 50 mm | 1 |
 | LiDAR base A | `step/PRINT_lidar_base_a.step` | 60 × 89 × 28 mm | 1 |

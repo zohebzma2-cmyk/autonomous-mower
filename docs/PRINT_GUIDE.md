@@ -24,10 +24,10 @@ All 40 parts fit the bed (see `cad/stl/MANIFEST.csv`). Two ways to get a brim on
 | upper_shelf | 1 | plate flat, standoffs up | 5 | no | PETG | 3 / 25% |
 | box_foot | 4 | base pad down | 5 | no | PETG | 3 / 30% |
 | **Actuator brackets — STRUCTURAL** |||||||
-| lapbar_yoke_bottom | 2 | clamp split-face down | 6 | under clevis | **ASA** | **4 / 40%** |
-| lapbar_yoke_top | 2 | clamp split-face down | 6 | no | **ASA** | **4 / 40%** |
-| rail_anchor_bottom | 2 | largest flat face down | 6 | light | **ASA** | **4 / 40%** |
-| rail_anchor_top | 2 | largest flat face down | 6 | no | **ASA** | **4 / 40%** |
+| lapbar_yoke_bottom | 2 | as exported, clevis plates standing | 6 | no | **ASA** | **4 / 40%** |
+| lapbar_yoke_top | 2 | as exported | 6 | no | **ASA** | **4 / 40%** |
+| rail_anchor_bottom | 2 | as exported, standing on its end | 6 | no | **ASA** | **4 / 40%** |
+| rail_anchor_top | 2 | as exported, standing on its end | 6 | no | **ASA** | **4 / 40%** |
 | **GPS mast** |||||||
 | gps_clamp_a | 1 | clamp face down, socket up | 6 | under socket | ASA | 3 / 30% |
 | gps_clamp_b | 1 | clamp face down | 6 | no | ASA | 3 / 30% |

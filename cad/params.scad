@@ -38,13 +38,13 @@ $fn = $preview ? 48 : 120;
 // VERIFIED round steel (not oval). OD NOT published (confirmed via Gravely IPL) -> MIC IT.
 // Realistic range 25-32mm (1.0-1.25"); design the clamp band adjustable. Handle part #s:
 // 05107153 (LH) / 05107053 (RH) "HANDLE, STEERING" for model 915256.
-LAP_BAR_TUBE_OD      = 25.4;   // [MEASURE] 1.00" round nominal; verified round
+LAP_BAR_TUBE_OD      = 25.4;   // [MEASURE] 1.00" round: the drawing scales to 1.02" +/-0.04
 LAP_BAR_IS_OVAL      = false;  // VERIFIED round on Gravely; true only on other ZTRs
 LAP_BAR_OVAL_W       = 31.8;   // [MEASURE] oval major axis (if oval)
 LAP_BAR_OVAL_H       = 19.0;   // [MEASURE] oval minor axis (if oval)
 
 // Lateral spacing between the two lap-bar tubes at the clamp point (centre-centre)
-LAP_BAR_SPACING      = 694;    // [MEASURE] est. 694 +/-52 from the manual figure (cad/fidelity); was a 560 guess
+LAP_BAR_SPACING      = 672;    // [MEASURE] est. 672 +/-40 from the manual figure with the camera pinned (cad/fidelity)
 
 // Lever throw: linear distance the clamp point travels from full-reverse to
 // full-forward (arc flattened to the chord the actuator pushes). Drives stroke.
@@ -54,9 +54,10 @@ LAP_BAR_TRAVEL       = 90;     // [MEASURE] typical 70-110 mm
 LAP_BAR_CLAMP_HEIGHT = 230;    // [MEASURE]
 
 // --- Frame anchor rail (where the actuator's fixed end bolts down) ---
-FRAME_TUBE_W         = 50.8;   // [MEASURE] 2" square tube nominal
-FRAME_TUBE_H         = 50.8;   // [MEASURE]
+FRAME_TUBE_W         = 38.1;   // [MEASURE] 1.5" wide, off the parts-manual drawing (was a 2" square guess)
+FRAME_TUBE_H         = 76.2;   // [MEASURE] 3" tall
 FRAME_TUBE_WALL      = 3.0;    // [MEASURE] used only for bolt length notes
+FRONT_BEAM_W         = 50.8;   // [MEASURE] 2" square front axle beam: LiDAR mast + e-stop clamps
 
 // --- Seat (the brain box straddles / sits on the seat pan) ---
 SEAT_WIDTH           = 480;    // [MEASURE] usable flat width
@@ -152,6 +153,10 @@ ACT_STROKE     = 100;   // 4" stroke
 ACT_CLEVIS_W   = 12;    // clevis tang slot
 ACT_CLEVIS_PIN = 6.35;  // 1/4" clevis pin (eye hole Ø0.25")
 ACT_RETRACTED_L= 241.6; // pin-to-pin retracted (4" stroke); extended 343.2
+// Where the printed brackets hold the actuator pins (shared by brackets, assembly and sim)
+YOKE_PIN_X     = 36;    // yoke pin behind the lap-bar axis
+ANCHOR_PIN_H   = 44;    // rail-anchor pin above the top of the rail
+ANCHOR_PIN_Y   = 60;    // rail-anchor pin outboard of the rail centre
 
 // ============================================================================
 //  SECTION 3 — ENCLOSURE (the seat-mounted weatherproof "brain box")

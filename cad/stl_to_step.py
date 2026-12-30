@@ -11,6 +11,7 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeFace, B
 from OCP.TopoDS import TopoDS
 HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE); os.makedirs("step",exist_ok=True)
 CNC="""PRINT_box_foot PRINT_equipment_plate PRINT_rail_anchor_bottom PRINT_rail_anchor_top
+PRINT_lapbar_yoke_bottom PRINT_lapbar_yoke_top
 PRINT_gps_clamp_a PRINT_gps_clamp_b PRINT_lidar_base_a PRINT_lidar_base_b PRINT_lidar_mast_lower
 PRINT_lidar_mast_upper PRINT_camera_base PRINT_camera_cradle PRINT_estop_pedestal_a
 PRINT_estop_pedestal_b PRINT_relay_box PRINT_throttle_servo_bracket""".split()

@@ -9,8 +9,18 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
 - **The machine model is rebuilt** against the owner's manual and measured from its real mesh:
   1968 × 1610 × 1039 mm, all within 0.1 mm. The old check tested a formula and passed while the mesh
   was 18 mm too long. Also fixed: the model was mirrored (discharge chute on the left), frame rails
-  25 mm off centre, actuators that did not reach the lap bars. Sizes the manual does not publish are
-  fitted to its line drawing (`cad/fidelity/`) and stay marked as estimates until `docs/MEASURE.md`
+  25 mm off centre, actuators that did not reach the lap bars
+- **Frame, axles, casters and controls now measured** off the vector isometrics in Gravely's parts manual
+  05280200 (sister ZT X 52, 915250), reproducible with `cad/fidelity/measure_parts_manual.py`: 1.5 × 3″ rails
+  at 543.5 mm centres (the kit assumed 2″ square), wheelbase 1194, caster track 885.5, trail 74 mm, engine,
+  steering pods, bent bumper. **Still open:** those drawings add up to about 1860 mm long, the published
+  figure is 1968 mm. The model keeps the published length; `docs/MEASURE.md` 6d settles it
+- **Broken printed parts fixed:** `rail_anchor_bottom` exported as six loose pieces, `rail_anchor_top` as two
+  and `lapbar_yoke_bottom` had its clevis tips cut off by the pin hole. All four are redesigned for the
+  measured rail. Two flight-controller posts on `upper_shelf` hung off the plate edge. **Do not use
+  earlier prints or DXFs of these.** `scripts/stl_one_piece.py` now fails on any part in pieces
+- **Clearances checked as solids** (`scripts/clearance_check.py`, 274 pairs). It moved the touchscreen off the
+  brain-box lid, where the grips hit it at full reverse, and the dump rack out of the engine shroud
 - **Dumping:** refused with the sprayer hitched; the chute releases itself on magnets and must confirm
   open before the bins rise (`PRINT_chute_ring_hold`, `PRINT_chute_ring_strike`). Tests 69 → **74**
 - **Renders:** Blender stills and films from the CAD meshes (`cad/render_blender.py`), plus an animated

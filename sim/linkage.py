@@ -22,8 +22,7 @@ def report(name, k):
 if __name__ == "__main__":
     d = dims()
     print(f"bar swing +/-{math.degrees(Linkage(d).swing):.1f} deg; need {ASSUME['bar_force_need']} N at the clamp\n")
-    report("rail-top anchor, pin 80 mm up (CAD)", Linkage(d))
-    for r in (60, 100):
-        report(f"rail-top anchor, pin {r} mm up", Linkage(d, r))
-    for r in (80, 120, 172):
-        report(f"level anchor at pin height, pin {r} mm up", Linkage(d, r, anchor=(-math.sqrt(Linkage(d).neutral**2 - Linkage(d).dy**2), r)))
+    report(f"as modelled in the CAD, pin {d['pin_r']} mm up", Linkage(d))
+    for r in (60, 100, 120):
+        report(f"same anchor, pin {r} mm up", Linkage(d, r))
+    report("level anchor at pin height (needs a bracket)", Linkage(d, anchor=d["pin_r"]))

@@ -22,7 +22,7 @@
 //     that captures the 189.32 x 120.24 display by its border; the window clears
 //     the 154.56 x 86.94 active area. Wider than the bed, so it prints as two
 //     halves bolted at the seam, held from behind by two braces that also carry
-//     the tilt pivot into a U-yoke bolted to the brain-box lid.
+//     the tilt pivot into a U-yoke bolted to the brain-box side wall (on the lid it hits the grips at full reverse).
 //       PRINT_display_hood_l()  PRINT_display_hood_r()
 //       PRINT_display_brace()   x2
 //       PRINT_display_yoke()    bolt-down tilt yoke (4x M5)

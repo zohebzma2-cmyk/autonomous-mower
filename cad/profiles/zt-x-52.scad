@@ -6,16 +6,17 @@
 //  pass (docs/MEASURE.md) — these are the current design values.
 // ============================================================================
 
-LAP_BAR_TUBE_OD      = 25.4;   // [MEASURE] 1.00" round nominal; verified round via IPL
+LAP_BAR_TUBE_OD      = 25.4;   // [MEASURE] 1.00" round: the drawing scales to 1.02" +/-0.04
 LAP_BAR_IS_OVAL      = false;
 LAP_BAR_OVAL_W       = 31.8;   // (unused when round)
 LAP_BAR_OVAL_H       = 19.0;
-LAP_BAR_SPACING      = 694;    // [MEASURE] est. from the manual figure, +/-52
+LAP_BAR_SPACING      = 672;    // [MEASURE] est. 672 +/-40 from the manual figure with the camera pinned (cad/fidelity)
 LAP_BAR_TRAVEL       = 90;     // [MEASURE]
 LAP_BAR_CLAMP_HEIGHT = 230;    // [MEASURE]
-FRAME_TUBE_W         = 50.8;   // [MEASURE] 2" square
-FRAME_TUBE_H         = 50.8;
+FRAME_TUBE_W         = 38.1;   // [MEASURE] 1.5" wide, off the parts-manual drawing (was a 2" square guess)
+FRAME_TUBE_H         = 76.2;   // [MEASURE] 3" tall
 FRAME_TUBE_WALL      = 3.0;
+FRONT_BEAM_W         = 50.8;   // [MEASURE] 2" square front axle beam: LiDAR mast + e-stop clamps
 SEAT_WIDTH           = 480;    // [MEASURE]
 SEAT_DEPTH           = 430;    // [MEASURE]
 THROTTLE_LEVER_OD    = 8.0;    // [MEASURE]

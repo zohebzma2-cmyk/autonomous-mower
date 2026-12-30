@@ -29,7 +29,7 @@
 include <utils.scad>
 
 // ---- Frame interface -------------------------------------------------------
-RAIL      = FRAME_TUBE_W;          // 50.8 mm square front cross member [param]
+RAIL      = FRONT_BEAM_W;          // 50.8 mm square front cross member [param]
 CW        = ENC_WALL;              // clamp wall thickness around the tube
 CL        = 60;                    // clamp length along the tube axis (X)
 LUG       = 16;                    // M5 bolt-lug width (each side of the tube)

@@ -59,9 +59,9 @@ Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **R
 | Rear drive wheels | 20×10-8 → **Ø 508 mm**, 254 mm wide |
 | Front casters | 11×6-5 → **Ø 279 mm** |
 | Seat pan height | 580 mm off ground (**no factory ROPS**) |
-| Frame rail | 50.8 mm square tube |
-| Lap-bar tube | **Ø 25.4 mm** round steel (MIC to confirm), 560 mm spacing, ~90 mm throw |
-| Powertrain | 24 hp Kohler 7000 (725 cc) · Hydro-Gear ZT-2200 · 7 mph · **electric PTO** |
+| Frame rail | 38.1 × 76.2 mm (1.5 × 3″) tube, from the parts-manual drawing |
+| Lap-bar tube | **Ø 25.4 mm** round steel (MIC to confirm), ~672 mm spacing (estimate), ~90 mm throw |
+| Powertrain | 24 hp Kohler 7000 (725 cc) · Hydro-Gear EZT · 7 mph · **electric PTO** |
 
 Retrofit parts are modeled to their datasheets — e.g. the **PA-14P actuator** (retracted 241.6 mm, Ø38.1 mm body, 6.35 mm clevis pin), **simpleRTK2B** (68.58 × 53.34 mm, Arduino-Uno footprint), **RPLidar A1M8** (teardrop 96.74 × 70.28 mm base). See [`cad/params.scad`](cad/params.scad).
 

@@ -35,6 +35,15 @@ done
 
 echo "== envelope self-check vs the published spec"
 $PY ../scripts/envelope_check.py      # measures the exported mesh, not a formula
+SIMPY="${SIM_PY:-$PY}"                  # python with trimesh + manifold3d (see sim/README.md)
+if "$SIMPY" -c "import trimesh, manifold3d" 2>/dev/null; then
+  echo "== retrofit clears the machine (solid intersections)"
+  "$SIMPY" ../scripts/clearance_check.py
+else
+  echo "== SKIPPED clearance check: set SIM_PY to a python with trimesh + manifold3d"
+fi
+echo "== every printed STL is one piece"
+$PY ../scripts/stl_one_piece.py
 if [ "$FULL" = 1 ]; then
   echo "== renders fresh vs CAD (--full)"
   ./render_gallery.sh >/dev/null 2>&1

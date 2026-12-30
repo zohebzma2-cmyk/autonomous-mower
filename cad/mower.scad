@@ -11,6 +11,8 @@
 //    [SPEC]    published: operator's manual 05278700B p. EN-30, model 915256
 //    [FIG]     estimated from that manual's Figure 19 (cad/fidelity/fit_manual_figure.py);
 //              the 2-sigma error is given. The figure shows the sister ZT XL trim.
+//    [DWG]     measured off the vector isometrics in Gravely parts manual 05280200 (sister
+//              ZT X 52, model 915250) by cad/fidelity/measure_parts_manual.py, +/-1-2 %
 //    [EST]     styling / packaging judgement, no source
 //    [MEASURE] a tape or caliper is still needed (docs/MEASURE.md)
 //  scripts/envelope_check.py measures the exported MESH against the [SPEC] numbers.
@@ -30,22 +32,27 @@ M_FRONT_CASTER_W = 165.1; // [SPEC]
 M_DECK_SHELL  = 1412;   // [SPEC] sister ZT X 52 (Kawasaki) width without chute, 55.6"
 
 // ---- Estimated / to measure --------------------------------------------------
-M_WHEELBASE   = 1170;   // [FIG] 1172 +/-92, rear axle to caster AXLE. [MEASURE]
+M_WHEELBASE   = 1194;   // [DWG] rear axle to caster AXLE, casters trailing ([FIG] says 1172 +/-92). [MEASURE]
 M_REAR_TRACK  = 1110;   // [FIG] 1173 +/-116, held inside the deck shell. [MEASURE]
-M_CASTER_TRACK= 925;    // [FIG] 925 +/-64 (was 480). [MEASURE]
-M_CASTER_TRAIL= 55;     // [FIG] swivel post ahead of the axle: 62, weak. [MEASURE]
-M_LAP_X       = 430;    // [FIG] 430 +/-90, lap-bar pivot x. [MEASURE]
-M_LAP_PIVOT_Z = 520;    // [MEASURE] lap-bar pivot height
-M_FRAME_W     = 560;    // [MEASURE] rail centre-centre
-M_RAIL        = FRAME_TUBE_W;   // [MEASURE] square tube
-M_RAIL_Z      = M_REAR_WHEEL_D/2;  // [EST] underside of the rails
-M_TUB_HW      = 323;    // [FIG] 323 +/-26, foot-tub half width
-M_NOSE_X      = 1165;   // [FIG] 1165 +/-116, nose plate
-M_NOSE_TOP    = 396;    // [FIG] +/-35
+M_CASTER_TRACK= 885.5;  // [DWG] pivot to pivot ([FIG] 925 +/-64). [MEASURE]
+M_CASTER_TRAIL= 74;     // [DWG] swivel post ahead of the axle ([FIG] 62). [MEASURE]
+M_LAP_X       = 458;    // [DWG] lever slot in the steering pod ([FIG] 455 with the camera pinned). [MEASURE]
+M_LAP_PIVOT_Z = 520;    // [DWG] just above the pod top at ~512. [MEASURE]
+M_FRAME_W     = 543.5;  // [DWG] rail centre-centre. [MEASURE]
+M_RAIL        = FRAME_TUBE_W;   // [DWG] 1.5 x 3 in rectangular tube, on edge. [MEASURE]
+M_RAIL_H      = FRAME_TUBE_H;
+M_RAIL_Z      = 330;    // [DWG] underside of the rails, stacked up from the caster axle; +/-35 (tyre size). [MEASURE]
+M_RAIL_TOP    = M_RAIL_Z + M_RAIL_H;
+M_RAIL_X1     = 1193;   // [DWG] front end of the rails
+M_BEAM_X      = 1205;   // [DWG] front axle beam centre, 2 in square
+M_ENGINE_X    = -93;    // [DWG] crankshaft
+M_TUB_HW      = 311;    // [FIG] 311 +/-26, foot-tub half width
+M_NOSE_X      = 1238;   // nose plate, just ahead of the front beam ([FIG] 1201 +/-100)
+M_NOSE_TOP    = 412;    // level with the tub rim on the rails ([FIG] 399 +/-35)
 M_POD_IN      = 372;    // [FIG] side-console inner face
 M_POD_OUT     = 525;    // [FIG] side-console outer face
 M_SEAT_Z      = 580;    // [FIG] cushion top ~589 at the front edge. [MEASURE]
-M_SEAT_X      = 210;    // [FIG] cushion centre
+M_SEAT_X      = 325;    // [FIG] seat-back top 90 +/-100; [DWG] the seat crossbar and engine end at x=118
 M_DECK_Z      = 90;     // [EST] shell underside at a ~2.6" cut
 M_DECK_H      = 114;    // [SPEC] 4.5" deep shell (ZT XL 52 listing)
 M_DECK_T      = 3.04;   // [SPEC] 11-gauge fabricated
@@ -57,6 +64,9 @@ M_ROPS_H      = 1100;   // (only used if a ROPS is fitted)
 
 M_FRONT       = M_WHEELBASE + M_FRONT_CASTER_D/2;   // foremost point = caster tyre
 M_TAIL        = M_FRONT - M_LENGTH;                 // rear face of the bumper
+// OPEN CONFLICT: 915250's drawings put the bumper face at x = -520 (1854 mm overall, casters
+// trailing) but both models are published at 1968 mm. The published figure wins here until
+// somebody tapes the machine: docs/MEASURE.md item 6d.
 M_CHUTE_TIP   = -(M_WIDTH - M_DECK_SHELL/2);        // discharge chute tip (operator's right)
 
 // Blades — 52" triple spindle: 3 x 18" (460mm) blades, 63.5 wide, 5.2 thick
@@ -70,7 +80,7 @@ echo(str("DIMS {\"length\":", M_LENGTH, ",\"width\":", M_WIDTH, ",\"height\":", 
   ",\"rear_track\":", M_REAR_TRACK, ",\"caster_track\":", M_CASTER_TRACK, ",\"trail\":", M_CASTER_TRAIL,
   ",\"lap_x\":", M_LAP_X, ",\"lap_z\":", M_LAP_PIVOT_Z, ",\"lap_spacing\":", LAP_BAR_SPACING,
   ",\"lap_travel\":", LAP_BAR_TRAVEL, ",\"clamp_h\":", LAP_BAR_CLAMP_HEIGHT, ",\"frame_w\":", M_FRAME_W,
-  ",\"rail\":", M_RAIL, ",\"rail_z\":", M_RAIL_Z, ",\"act_min\":", ACT_RETRACTED_L, ",\"act_stroke\":", ACT_STROKE,
+  ",\"rail\":", M_RAIL, ",\"rail_h\":", M_RAIL_H, ",\"pin_r\":", ACT_CLAMP_R, ",\"pin_off\":", YOKE_PIN_X, ",\"anchor_h\":", ANCHOR_PIN_H, ",\"anchor_y\":", ANCHOR_PIN_Y, ",\"rail_z\":", M_RAIL_Z, ",\"act_min\":", ACT_RETRACTED_L, ",\"act_stroke\":", ACT_STROKE,
   ",\"deck_x\":", M_DECK_X, ",\"deck_x0\":", M_DECK_X0, ",\"deck_x1\":", M_DECK_X1, ",\"tail\":", M_TAIL, ",\"front\":", M_FRONT,
   ",\"dump_anchor\":", DUMP_A, ",\"dump_pin\":", DUMP_T, "}"));
 
@@ -130,36 +140,52 @@ module mower_rims() color([0.80,0.81,0.82]) both() {
 // ============================================================================
 //  FRAME — rails, cross members, rear bumper channel, caster arms   [red]
 // ============================================================================
-module mower_frame() mower_mat() {
-    rt = M_RAIL_Z;
-    both() translate([-560, M_FRAME_W/2 - M_RAIL/2, rt]) cube([M_NOSE_X+530, M_RAIL, M_RAIL]);
-    for (x=[-500, 300, M_NOSE_X-90]) translate([x, -M_FRAME_W/2, rt]) cube([M_RAIL, M_FRAME_W, M_RAIL]);
-    translate([0,0,330]) linear_extrude(100) difference() {          // folded bumper channel
-        polygon([[-250,410],[-560,410],[M_TAIL,310],[M_TAIL,-310],[-560,-410],[-250,-410]]);
-        polygon([[-249,404],[-557,404],[M_TAIL+6,307],[M_TAIL+6,-307],[-557,-404],[-249,-404]]);
+module mower_frame() mower_mat() {                                   // [DWG] unless noted
+    z = M_RAIL_Z; h = M_RAIL_H; o = M_FRAME_W/2 + M_RAIL/2; xr = M_TAIL + 234;
+    both() difference() {                                            // main rails, 11-ga tube on edge
+        translate([xr, o-M_RAIL, z]) cube([M_RAIL_X1-xr, M_RAIL, h]);
+        translate([xr-1, o-M_RAIL+3, z+3]) cube([M_RAIL_X1-xr+2, M_RAIL-6, h-6]);
+        for (p=[[72,35],[32,58],[32,22]]) translate([M_RAIL_X1-p[0], 0, z+p[1]]) rotate([-90,0,0]) cylinder(d=10.5, h=400);
     }
+    translate([0,0,z-1]) linear_extrude(h+2) difference() {          // bent rear bumper: 170 x 119 mm chamfers
+        polygon([[xr+30,o+3],[xr-64,o+3],[M_TAIL,o-119],[M_TAIL,-o+119],[xr-64,-o-3],[xr+30,-o-3]]);
+        polygon([[xr+31,o-1],[xr-62,o-1],[M_TAIL+5,o-121],[M_TAIL+5,-o+121],[xr-62,-o+1],[xr+31,-o+1]]);
+    }
+    for (e=[0,h-5]) translate([M_TAIL+1, -o+119, z+e]) cube([44, 2*(o-119), 5]);   // bumper flanges
+    difference() {                                                   // engine pan
+        translate([xr-20, -o+M_RAIL-1, z+22]) cube([118-xr+20, 2*(o-M_RAIL+1), 4]);
+        translate([M_ENGINE_X, 0, z]) cylinder(d=100, h=60);
+        for (p=[[-210,-150],[-210,60]]) translate([p[0],p[1],z]) cube([110,90,60]);
+    }
+    translate([60, -M_POD_IN-10, M_RAIL_TOP-2]) cube([58, 2*M_POD_IN+20, 46]);     // seat + fender crossbar
     both() {
-        translate([-420, 300, 300]) cube([90, 108, 36]);             // bumper standoff
-        skin([[M_NOSE_X-110,262,300],[M_NOSE_X-110,262,346],[M_NOSE_X-40,318,300],[M_NOSE_X-40,318,346],
-              [M_WHEELBASE+M_CASTER_TRAIL-26, M_CASTER_TRACK/2-16, 304],[M_WHEELBASE+M_CASTER_TRAIL-26, M_CASTER_TRACK/2-16, 344],
-              [M_WHEELBASE+M_CASTER_TRAIL+22, M_CASTER_TRACK/2-22, 304],[M_WHEELBASE+M_CASTER_TRAIL+22, M_CASTER_TRACK/2-22, 344]], 5);
-        translate([M_WHEELBASE+M_CASTER_TRAIL, M_CASTER_TRACK/2, 292]) cylinder(d=64, h=64);   // swivel tube
+        skin([for (x=[263,510], y=[208,o-3]) [x,y,M_RAIL_TOP+2],                   // steering pod
+              for (y=[208,o-3]) [263,y,509], for (y=[208,o-3]) [470,y,507]], 3);
+        difference() {                                                             // transaxle bracket under the rail
+            skin([[-54,o+2,z+28],[54,o+2,z+28],[-54,o+2,z],[54,o+2,z],[-54,o+36,z-40],[54,o+36,z-40]], 2);
+            translate([-48, o+5, z-60]) cube([96, 60, 120]);
+        }
+        translate([M_RAIL_X1-30, o-M_RAIL-6, z-4]) cube([44, M_RAIL+12, h+8]);     // axle saddle
+        skin([for (d=[-24,24], e=[2,49]) [M_BEAM_X+d, 300, z+e],                   // swept caster arm
+              for (d=[-20,20], e=[8,49]) [M_WHEELBASE+M_CASTER_TRAIL+d, M_CASTER_TRACK/2-16, z+e]], 2);
+        translate([M_WHEELBASE+M_CASTER_TRAIL, M_CASTER_TRACK/2, 320]) cylinder(d=57.2, h=77);   // 2.25 in swivel tube
     }
+    translate([M_BEAM_X-FRONT_BEAM_W/2, -302, z]) cube([FRONT_BEAM_W, 604, FRONT_BEAM_W]);       // front axle beam
 }
 
 // ============================================================================
 //  FOOT TUB + NOSE PLATE   [red], tread   [black, in mower_dash()]
 // ============================================================================
 module mower_footdeck() mower_mat() {
-    x0 = 520; x1 = M_NOSE_X-6; f = 306;
+    x0 = 540; x1 = M_NOSE_X-6; f = M_RAIL_Z + 8;
     difference() {
-        skin([for (x=[x0,x1], y=[-M_TUB_HW+7,M_TUB_HW-7], z=[f-2, x==x1?366:352]) [x,y,z]]);
-        skin([for (x=[x0+34,x1-10], y=[-M_TUB_HW+42,M_TUB_HW-42], z=[f+10, 420]) [x,y,z]], 10);
+        skin([for (x=[x0,x1], y=[-M_TUB_HW+7,M_TUB_HW-7], z=[f-2, M_RAIL_TOP+6]) [x,y,z]]);
+        skin([for (x=[x0+34,x1-10], y=[-M_TUB_HW+42,M_TUB_HW-42], z=[f+10, M_RAIL_TOP+60]) [x,y,z]], 10);
     }
     difference() {                                                   // faceted nose plate
         translate([M_NOSE_X-14,0,0]) rotate([90,0,90]) linear_extrude(16) offset(6) offset(-6)
-            polygon([[-M_TUB_HW,M_NOSE_TOP],[M_TUB_HW,M_NOSE_TOP],[M_TUB_HW,338],[196,286],[-196,286],[-M_TUB_HW,338]]);
-        both() translate([M_NOSE_X-20, 250, 352]) rotate([0,90,0]) cylinder(d=11, h=40);
+            polygon([[-M_TUB_HW,M_NOSE_TOP],[M_TUB_HW,M_NOSE_TOP],[M_TUB_HW,354],[182,302],[-182,302],[-M_TUB_HW,354]]);
+        both() translate([M_NOSE_X-20, 250, 368]) rotate([0,90,0]) cylinder(d=11, h=40);
     }
 }
 
@@ -197,15 +223,15 @@ module mower_engine() mower_mat() {
 //  KOHLER 7000 (vertical-shaft V-twin), transaxles, fuel tank, seat box  [black]
 // ============================================================================
 module mower_engine_detail() mower_blk() {
-    ex = -330; ez = M_RAIL_Z + M_RAIL;
-    translate([ex,0,ez]) cylinder(d=330, h=150);                     // crankcase
+    ex = M_ENGINE_X; ez = M_RAIL_Z + 26;            // [DWG] pan 26 mm above the rail underside
+    translate([ex,0,ez]) cylinder(d=296, h=150);                     // crankcase
     both() translate([ex-20,150,ez+96]) rotate([-90,0,0])            // finned cylinders + valve covers
         { for (k=[0:7]) translate([0,0,k*11]) rbox([150,120,6],14); translate([0,0,84]) rbox([118,92,46],16); }
-    translate([ex,0,ez+150]) difference() {                          // blower housing + grass screen
-        hull() { rbox([420,470,70],110); translate([0,0,150]) rbox([330,370,40],100); }
+    translate([ex-26,0,ez+150]) difference() {                          // blower housing + grass screen
+        hull() { rbox([390,470,70],110); translate([0,0,150]) rbox([330,370,40],100); }
         for (r=[40:16:140]) translate([0,0,184]) difference() { cylinder(r=r+4,h=20); translate([0,0,-1]) cylinder(r=r-4,h=22); }
     }
-    translate([ex+130,0,ez+186]) rbox_full([110,250,120],30);        // air-cleaner cover
+    translate([ex+112,0,ez+186]) rbox_full([110,250,120],30);        // air-cleaner cover
     translate([ex-168,0,ez+66]) rotate([90,0,0]) rbox_full([112,96,330],40);           // muffler
     translate([ex+90,-196,ez+70]) rotate([90,0,0]) cylinder(d=76, h=88);               // spin-on oil filter
     translate([ex+20,-190,ez+90]) rotate([14,0,0]) cylinder(d=14, h=190);              // dipstick tube
@@ -220,8 +246,9 @@ module mower_fueltanks() mower_blk() {                               // one 2.8 
     translate([-120, 424, 726]) { cylinder(d=84,h=26); for (a=[0:30:330]) rotate([0,0,a]) translate([42,0,0]) cylinder(d=9,h=26,$fn=12); }
 }
 module mower_seatframe() mower_blk() {
-    skin([[390,-250,310],[390,250,310],[430,-250,316],[430,250,316],[372,-250,500],[372,250,500],[-10,-250,500],[-10,250,500],[-10,-250,330],[-10,250,330]]);
-    both() translate([-14, 240, 480]) rbox_full([38,30,190],8);      // seat-back hinge uprights
+    z = M_RAIL_TOP;                                                  // box between the steering pods, seat crossbar behind
+    skin([[500,-196,z-40],[500,196,z-40],[482,-196,506],[482,196,506],[130,-196,506],[130,196,506],[130,-196,z],[130,196,z]]);
+    both() translate([112, 214, 520]) rbox_full([38,30,190],8);      // seat-back hinge uprights
 }
 module mower_dash() mower_blk() {                                    // right console controls + tub tread
     y = -(M_POD_IN+M_POD_OUT)/2 + 16;
@@ -232,11 +259,11 @@ module mower_dash() mower_blk() {                                    // right co
     translate([258,y-14,644]) rbox_full([46,30,14],5);               // hour meter
     translate([330,y,640]) { cylinder(d=86,h=12); translate([0,0,10]) { cylinder(d1=74,d2=60,h=34); translate([0,0,30]) rbox_full([66,18,24],7); } } // height dial
     intersection() {                                                 // herringbone tread, clipped to the tub floor
-        translate([580, -M_TUB_HW+56, 314]) cube([540, 2*M_TUB_HW-112, 8]);
-        both() for (k=[-4:15]) translate([600+k*36, 0, 314]) rotate([0,0,38]) translate([6,0,0]) cube([420,11,8]);
+        translate([600, -M_TUB_HW+56, M_RAIL_Z+16]) cube([600, 2*M_TUB_HW-112, 8]);
+        both() for (k=[-4:15]) translate([620+k*36, 0, M_RAIL_Z+16]) rotate([0,0,38]) translate([6,0,0]) cube([420,11,8]);
     }
-    both() for (x=[640:60:1000]) translate([x, M_TUB_HW-32, 340]) rbox([20,14,8],3);
-    translate([905, -225, 318]) rotate([0,-24,0]) { rbox([16,20,110],4); translate([10,34,104]) rotate([0,20,0]) rbox([54,92,12],8); } // deck-lift pedal
+    both() for (x=[640:60:1000]) translate([x, M_TUB_HW-32, M_RAIL_Z+40]) rbox([20,14,8],3);
+    translate([905, -225, M_RAIL_Z+20]) rotate([0,-24,0]) { rbox([16,20,110],4); translate([10,34,104]) rotate([0,20,0]) rbox([54,92,12],8); } // deck-lift pedal
 }
 
 // ============================================================================
@@ -245,8 +272,8 @@ module mower_dash() mower_blk() {                                    // right co
 module mower_seat() mower_blk() {
     sx = M_SEAT_X; w = SEAT_WIDTH; d = SEAT_DEPTH; z = M_SEAT_Z;
     hull() {                                                         // cushion with waterfall front
-        translate([sx-20,0,z-46]) rbox_full([d-60,w-10,70],34);
-        translate([sx+d/2-60,0,z-50]) rbox_full([110,w-90,64],31);
+        translate([sx-20,0,z-39]) rbox_full([d-60,w-10,50],24);
+        translate([sx+d/2-60,0,z-42]) rbox_full([110,w-90,48],23);
     }
     for (s=[-1,1]) hull() {                                          // thigh bolsters
         translate([sx-120, s*(w/2-52), z-12]) rbox_full([130,88,60],28);
@@ -339,10 +366,10 @@ module mower_blades_placed()                       // static preview placement
 module mower_casters() mower_blk() both()
     translate([M_WHEELBASE, M_CASTER_TRACK/2, 0]) {
         r = M_FRONT_CASTER_D/2; t = M_CASTER_TRAIL; hw = M_FRONT_CASTER_W/2 + 10;
-        translate([t,0,r+146]) cylinder(d=46,h=74);                  // spindle
-        translate([t,0,r+216]) cylinder(d=58,h=6);                   // dust cap
-        skin([[t+30,-hw,r+148],[t+30,hw,r+148],[t-34,-hw,r+148],[t-34,hw,r+148]],5);
-        for (s=[-1,1]) skin([[t+30,s*hw,r+146],[t-34,s*hw,r+146],[t+6,s*hw,r+70],[18,s*hw,r-4],[-18,s*hw,r-4],[-14,s*hw,r+16]],4);
+        translate([t,0,r+172]) cylinder(d=25.4,h=100);                // 1 in spindle
+        translate([t,0,r+258]) cylinder(d=58,h=6);                   // dust cap
+        skin([[t+30,-hw,r+168],[t+30,hw,r+168],[t-34,-hw,r+168],[t-34,hw,r+168]],5);
+        for (s=[-1,1]) skin([[t+30,s*hw,r+166],[t-34,s*hw,r+166],[t+6,s*hw,r+80],[18,s*hw,r-4],[-18,s*hw,r-4],[-14,s*hw,r+16]],4);
         translate([0,0,r]) rotate([90,0,0]) cylinder(d=16,h=2*hw+22,center=true);        // axle bolt
     }
 
@@ -360,13 +387,13 @@ module mower_rops() mower_mat() {
 module mower_accents() color([0.93,0.76,0.13]) {
     y = -(M_POD_IN+M_POD_OUT)/2 + 16;
     translate([172,y,648]) { cylinder(d=22,h=14); translate([0,0,14]) cylinder(d=38,h=11); }             // PTO knob
-    translate([-310,-190,M_RAIL_Z+M_RAIL+90]) rotate([14,0,0]) translate([0,0,190])                      // dipstick ring
+    translate([M_ENGINE_X+20,-190,M_RAIL_Z+116]) rotate([14,0,0]) translate([0,0,190])                      // dipstick ring
         rotate([0,90,0]) rotate_extrude($fn=32) translate([16,0]) circle(d=8);
 }
 BRAND_FONT = "Helvetica:style=Bold";
 module raised_text(t, size, h=2) linear_extrude(h) text(t, size=size, font=BRAND_FONT, halign="center", valign="center");
 module mower_branding() color([0.93,0.93,0.92]) {
-    translate([M_NOSE_X+1.5,0,338]) rotate([90,0,90]) raised_text("GRAVELY", 48);
+    translate([M_NOSE_X+1.5,0,354]) rotate([90,0,90]) raised_text("GRAVELY", 48);
     translate([345,-(M_POD_OUT+4),553]) rotate([90,11,0]) raised_text("GRAVELY", 34, 16);
     translate([345, (M_POD_OUT+4),553]) rotate([90,-11,180]) raised_text("GRAVELY", 34, 16);
     translate([-573,0,640]) rotate([0,11.8,0]) rotate([90,0,-90]) raised_text("ZT X 52", 40, 4);
@@ -390,12 +417,15 @@ module mower_lapbar(side=1, angle=0) mower_blk() {
 // ---- actuator linkage (shared with sim/linkage.py) ---------------------------
 // The clamp radius up the bar and the rail-top anchor are chosen so the PA-14P sits at
 // mid-stroke in neutral. Pins must stay inside ACT_RETRACTED_L .. + ACT_STROKE.
-ACT_CLAMP_R = 80;                                       // [EST] clamp pin above the lap-bar pivot
-ACT_ANCHOR_Z = M_RAIL_Z + M_RAIL + 40;                  // rail_anchor clevis pin height
+// The rail anchor carries its clevis outboard (ANCHOR_PIN_Y), so the actuator runs in the gap
+// between the steel steering pod (y 291) and the console (y 372). The yoke pin sits YOKE_PIN_X
+// behind the bar. Both numbers come from the printed brackets via params.scad.
+ACT_CLAMP_R = 80;                                       // [DESIGN] clamp pin above the lap-bar pivot
+ACT_ANCHOR_Z = M_RAIL_TOP + ANCHOR_PIN_H;               // rail_anchor clevis pin height
 ACT_NEUTRAL_L = ACT_RETRACTED_L + ACT_STROKE/2;
-function lapbar_clamp_pos(side) = [M_LAP_X, side*LAP_BAR_SPACING/2, M_LAP_PIVOT_Z + ACT_CLAMP_R];
-function actuator_anchor(side) = let (c = lapbar_clamp_pos(side), dz = c[2]-ACT_ANCHOR_Z, dy = LAP_BAR_SPACING/2 - M_FRAME_W/2)
-    [c[0] - sqrt(max(0, pow(ACT_NEUTRAL_L,2) - dz*dz - dy*dy)), side*M_FRAME_W/2, ACT_ANCHOR_Z];
+function lapbar_clamp_pos(side) = [M_LAP_X - YOKE_PIN_X, side*LAP_BAR_SPACING/2, M_LAP_PIVOT_Z + ACT_CLAMP_R];
+function actuator_anchor(side) = let (c = lapbar_clamp_pos(side), dz = c[2]-ACT_ANCHOR_Z, dy = LAP_BAR_SPACING/2 - M_FRAME_W/2 - ANCHOR_PIN_Y)
+    [c[0] - sqrt(max(0, pow(ACT_NEUTRAL_L,2) - dz*dz - dy*dy)), side*(M_FRAME_W/2 + ANCHOR_PIN_Y), ACT_ANCHOR_Z];
 
 // ============================================================================
 //  ATTACHMENTS (Phase 3 — additive; see docs/DESIGN-LOG.md + docs/ATTACHMENTS.md)
@@ -412,7 +442,7 @@ BAG_X0 = -700;            // rack starts behind the guard hoop
 BAG_X1 = -1150;           // rack rear extreme
 module mower_bagger_frame() mower_mat() {                     // red rack + dump pivot
     for (y=[-200,200]) {
-        bent_tube([[-560, y, M_REAR_WHEEL_D/2+20], [BAG_X0, y, 440], [BAG_X1+40, y, 440]], 36);
+        bent_tube([[M_TAIL-14, y*0.8, 372], [BAG_X0, y, 440], [BAG_X1+40, y, 440]], 36);   // bolts to the bumper face, under the shroud
         bent_tube([[BAG_X1+60, y, 432], [M_TAIL-6, y, 352]], 30);                      // struts down to the bumper
     }
     translate([BAG_X1+40, 0, 440]) rotate([90,0,0]) cylinder(d=40, h=460, center=true); // dump torque tube
@@ -486,7 +516,7 @@ module mower_bagger_bins() attach_blk() {   // Gravely Power Bagger pattern: eve
 // ---- blower + trimmer boom (front-left, rotates for edging passes) ---------
 BOOM_BASE = [0, 0, 0];  // computed inline
 module mower_boom() attach_gray() {
-    bx = M_WHEELBASE+M_CASTER_TRAIL; by = -(M_CASTER_TRACK/2); bz = M_FRONT_CASTER_D/2+150;
+    bx = M_WHEELBASE+M_CASTER_TRAIL; by = -(M_CASTER_TRACK/2); bz = M_FRONT_CASTER_D/2+264;
     translate([bx, by, bz]) {
         cylinder(d=46, h=230);                                 // swivel post
         translate([0,0,230]) cylinder(d=72, h=36);             // slew ring
