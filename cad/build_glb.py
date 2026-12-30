@@ -82,9 +82,13 @@ EXPLODE_T = 1.0                                      # explode timeline length (
 
 ROT = trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0])  # Z-up -> Y-up
 
+def linear(rgba):
+    """The palettes above are sRGB; glTF stores baseColorFactor as linear."""
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgba[:3]] + [rgba[3]]
+
 def pbr(rgba, metallic, rough, name):
     return trimesh.visual.TextureVisuals(material=PBRMaterial(
-        baseColorFactor=rgba, metallicFactor=metallic, roughnessFactor=rough, name=name))
+        baseColorFactor=linear(rgba), metallicFactor=metallic, roughnessFactor=rough, name=name))
 
 def world_to_glb(p_mm):
     """OpenSCAD world mm -> GLB metres (fixed-centroid + Z-up->Y-up)."""
