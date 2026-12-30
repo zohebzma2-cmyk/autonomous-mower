@@ -44,7 +44,7 @@ LAP_BAR_OVAL_W       = 31.8;   // [MEASURE] oval major axis (if oval)
 LAP_BAR_OVAL_H       = 19.0;   // [MEASURE] oval minor axis (if oval)
 
 // Lateral spacing between the two lap-bar tubes at the clamp point (centre-centre)
-LAP_BAR_SPACING      = 560;    // [MEASURE]
+LAP_BAR_SPACING      = 694;    // [MEASURE] est. 694 +/-52 from the manual figure (cad/fidelity); was a 560 guess
 
 // Lever throw: linear distance the clamp point travels from full-reverse to
 // full-forward (arc flattened to the chord the actuator pushes). Drives stroke.

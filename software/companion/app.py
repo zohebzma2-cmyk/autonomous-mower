@@ -51,7 +51,7 @@ class State:
             weather=None,                                        # {temp_c, precip_prob} when --weather
             engine="run", engine_rpm=2800, choke=0.0,            # ignition state machine (off|crank|run)
             tires={"rl": 12.1, "rr": 11.9, "fl": 20.2, "fr": 19.8}, tire_warnings=[],   # TPMS (psi)
-            bagger={"attached": True, "fill_pct": 0.0, "state": "idle"},                # power bagger
+            bagger={"attached": True, "fill_pct": 0.0, "state": "idle", "chute": "latched"},   # power bagger
             boom={"angle": 0.0, "blower": False, "trimmer": False},                     # blower/trimmer boom
             sprayer={"attached": False, "tank_pct": 100.0, "pump_duty": 0.0, "spraying": False, "applied_l": 0.0},
             msg="sim: ready",
@@ -252,7 +252,8 @@ def handle_command(cmd, args=None):
         ok, why = attachments.can_dump(d)
         if not ok:
             return False, why
-        S.update(bagger={**d["bagger"], "state": "raising", "t": 0.0}, msg="bagger: raising bins")
+        S.update(bagger={**d["bagger"], "state": "releasing", "t": 0.0, "open_s": 0.0},
+                 msg="bagger: releasing chute")
         return True, "dumping"
     if cmd == "boom":
         b = dict(d["boom"])
@@ -272,7 +273,13 @@ def handle_command(cmd, args=None):
     if cmd == "sprayer":
         spr = dict(d["sprayer"])
         if "attached" in (args or {}):
+            if args["attached"]:
+                ok, why = attachments.can_hitch_sprayer(d)
+                if not ok:
+                    return False, why
             spr["attached"] = bool(args["attached"])
+            if not spr["attached"]:
+                spr.update(spraying=False, pump_duty=0.0)
         if "spraying" in (args or {}):
             if args["spraying"]:
                 ok, why = attachments.can_spray({**d, "sprayer": spr})
@@ -281,6 +288,10 @@ def handle_command(cmd, args=None):
             spr["spraying"] = bool(args["spraying"])
         S.update(sprayer=spr, msg="sprayer %s" % ("ON — rate follows ground speed" if spr["spraying"] else "off"))
         return True, "sprayer"
+    if cmd in ("arm", "start", "resume", "run_route") or (cmd == "blade" and (args or {}).get("on")):
+        ok, why = attachments.can_run_with_bagger(d)      # bins down + chute latched
+        if not ok:
+            return False, why
     if cmd == "arm":
         if d.get("engine") != "run":
             return False, "engine not running — start it first"
@@ -388,15 +399,11 @@ def sim_loop():
         upd["tire_warnings"] = attachments.tpms_warnings(tires)
         bag = dict(d["bagger"])
         if bag.get("attached"):
-            if bag.get("state") in ("raising", "dumping", "lowering"):
-                bag["t"] = bag.get("t", 0.0) + 0.2
-                if bag["state"] == "raising" and bag["t"] >= attachments.DUMP_RAISE_S:
-                    bag.update(state="dumping", t=0.0)
-                elif bag["state"] == "dumping" and bag["t"] >= attachments.DUMP_HOLD_S:
-                    bag.update(state="lowering", t=0.0, fill_pct=0.0)
-                elif bag["state"] == "lowering" and bag["t"] >= attachments.DUMP_LOWER_S:
-                    bag.update(state="idle", t=0.0)
-                    upd["msg"] = "bagger: bins emptied ✓"
+            if bag.get("state") not in (None, "idle"):
+                bag["chute"] = attachments.sim_chute(bag)
+                bag, note = attachments.bagger_step(bag, 0.2)
+                if note:
+                    upd["msg"] = note
             else:
                 bag["fill_pct"] = attachments.bagger_fill_step(
                     bag.get("fill_pct", 0.0), d["blade"], d.get("grass_pct"), 0.2)
@@ -675,6 +682,9 @@ def main():
             threading.Thread(target=run_mavlink, args=(args.mav, S, handle_command),
                              daemon=True).start()
             threading.Thread(target=ignition_loop, daemon=True).start()
+            # No bagger driver yet: nothing would advance the dump cycle or read the chute switch,
+            # so report it as not fitted instead of starting a cycle that can never finish.
+            S.update(bagger={**S.snapshot()["bagger"], "attached": False})
             print(f"[companion] MAVLink mode → {args.mav}")
         except Exception as e:
             print(f"[companion] MAVLink unavailable ({e}); falling back to sim")

@@ -34,8 +34,7 @@ for f in mower.scad assembly.scad enclosure.scad actuator_brackets.scad \
 done
 
 echo "== envelope self-check vs the published spec"
-openscad -o /tmp/check.csg assembly.scad 2>&1 | grep "ENVELOPE" | tee /tmp/env.txt
-grep -q "L=1968" /tmp/env.txt && grep -q "W=1610" /tmp/env.txt && grep -q "H=1039" /tmp/env.txt
+$PY ../scripts/envelope_check.py      # measures the exported mesh, not a formula
 if [ "$FULL" = 1 ]; then
   echo "== renders fresh vs CAD (--full)"
   ./render_gallery.sh >/dev/null 2>&1

@@ -16,7 +16,7 @@ brim_w(){ case "$1" in
   PRINT_lapbar_yoke_bottom|PRINT_lapbar_yoke_top|PRINT_rail_anchor_bottom|PRINT_rail_anchor_top|\
   PRINT_gps_clamp_a|PRINT_gps_clamp_b|PRINT_lidar_base_a|PRINT_lidar_base_b) echo 6;;
   PRINT_estop_face|PRINT_relay_lid) echo 4;;
-  PRINT_duct_adapter) echo 3;;   # 136mm part: keep brim clear of the 150mm bed edge
+  PRINT_duct_adapter|PRINT_chute_ring_hold|PRINT_chute_ring_strike) echo 3;;   # 136-140mm parts: keep brim clear of the 150mm bed edge
   *) echo 5;; esac; }
 
 minz_of(){ python3 - "$1" <<'PY'

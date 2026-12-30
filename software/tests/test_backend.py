@@ -504,6 +504,57 @@ def test_bagger_fill_and_dump_gates():
     ok, why = attachments.can_dump({"speed": 0, "blade": True}); assert not ok
     ok, _ = attachments.can_dump({"speed": 0, "blade": False, "bagger": {"state": "idle"}}); assert ok
 
+def _run_dump(chute_fn, start=None, limit=200):
+    bag, seen, notes = start or {"attached": True, "state": "releasing", "chute": "latched"}, [], []
+    for _ in range(limit):
+        bag["chute"] = chute_fn(bag)
+        bag, note = attachments.bagger_step(bag, 0.2)
+        if note: notes.append(note)
+        if not seen or seen[-1] != bag["state"]: seen.append(bag["state"])
+        if bag["state"] == "idle": break
+    return bag, seen, notes
+
+def test_dump_blocked_while_sprayer_hitched():
+    base = {"speed": 0, "blade": False, "bagger": {"attached": True, "state": "idle", "chute": "latched"}}
+    ok, why = attachments.can_dump({**base, "sprayer": {"attached": True}})
+    assert not ok and "sprayer" in why
+    assert attachments.can_dump({**base, "sprayer": {"attached": False}})[0]
+    assert not attachments.can_dump({**base, "bagger": {"attached": False}})[0], "nothing to dump"
+    reset(); app.S.update(sprayer={**app.S.snapshot()["sprayer"], "attached": True}, blade=False, speed=0.0)
+    ok, why = app.handle_command("bagger_dump"); assert not ok and "sprayer" in why
+    assert app.S.snapshot()["bagger"]["state"] == "idle"
+    assert app.handle_command("sprayer", {"attached": False})[0]
+    ok, _ = app.handle_command("bagger_dump"); assert ok, "unhitching clears the lockout"
+    assert app.S.snapshot()["bagger"]["state"] == "releasing"
+
+def test_cannot_hitch_sprayer_or_run_mid_dump():
+    reset()
+    for st, chute in (("releasing", "latched"), ("raising", "open"), ("dumping", "open"),
+                      ("lowering", "open"), ("latching", "open"), ("idle", "open")):
+        app.S.update(armed=True, bagger={"attached": True, "fill_pct": 0, "state": st, "chute": chute})
+        assert not app.handle_command("sprayer", {"attached": True})[0], st
+        assert not app.handle_command("blade", {"on": True})[0], st
+        assert not app.handle_command("arm")[0], st
+        assert app.handle_command("blade", {"on": False})[0], "blade OFF is never blocked"
+
+def test_dump_releases_chute_before_raising():
+    bag, seen, _ = _run_dump(attachments.sim_chute)
+    assert seen == ["releasing", "raising", "dumping", "lowering", "latching", "idle"], seen
+    assert bag["chute"] == "latched" and bag["fill_pct"] == 0.0
+
+def test_stuck_chute_never_raises_bins():
+    bag, seen, notes = _run_dump(lambda b: "latched")
+    assert "raising" not in seen and bag["state"] == "idle" and "FAULT" in notes[-1]
+    flick = iter([True, False] * 200)                        # chattering switch is not "clear"
+    _, seen, _ = _run_dump(lambda b: "open" if next(flick) else "latched")
+    assert "raising" not in seen, seen
+
+def test_chute_that_fails_to_relatch_blocks_blade():
+    bag, _, notes = _run_dump(lambda b: "open")
+    assert bag["state"] == "idle" and "FAULT" in notes[-1]
+    assert attachments.bagger_busy({"bagger": bag}) and not attachments.can_run_with_bagger({"bagger": bag})[0]
+    assert not attachments.bagger_busy({"bagger": {**bag, "attached": False}}), "no bagger, no block"
+
 # ---------------------------------------------------------------- boom
 def test_trimmer_gates_like_a_blade():
     ok, why = attachments.can_run_trimmer({"armed": False}); assert not ok and "arm" in why

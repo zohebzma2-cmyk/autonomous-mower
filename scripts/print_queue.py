@@ -32,7 +32,7 @@ GROUPS = [
      ["gps_clamp_a", "gps_clamp_b", "gps_top_plate", "lidar_base_a", "lidar_base_b",
       "lidar_mast_lower", "lidar_mast_upper", "lidar_top_plate", "camera_base", "camera_cradle"]),
     ("Phase 3 — attachment hardware (print when the attachments land)",
-     ["boom_base_plate", "blower_cradle_top", "blower_cradle_bottom", "trimmer_motor_plate",
+     ["boom_base_plate", "blower_cradle_top", "blower_cradle_bottom", "chute_ring_hold", "chute_ring_strike", "trimmer_motor_plate",
       "duct_adapter", "dump_clevis", "tpms_cradle", "sprayer_ctrl_mount"]),
     ("Weekend 4 — overhead sonar + on-unit screen",
      ["sonar_collar_a", "sonar_collar_b", "display_hood_l", "display_hood_r",

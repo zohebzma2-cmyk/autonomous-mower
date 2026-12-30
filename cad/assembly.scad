@@ -20,7 +20,7 @@ module c_mast()   color([0.55,0.57,0.60]) children();   // aluminium masts
 module px_brain_box() c_brain() difference() {           // COTS IP65 ~200x150x100
     rbox_full([210,160,105], 8);
     // engraved brand mark + wordmark on the lid (matches badge.scad)
-    translate([0, 0, 52.5-1.4]) linear_extrude(1.6) {
+    translate([0, 0, 52.5-1.4]) unhanded() linear_extrude(1.6) {
         translate([-62, 0]) difference() { circle(d=34); circle(d=27); }  // ring
         translate([-62, 0]) circle(d=17);                                 // centre dot
         translate([12, 5.5]) text("AUTOACRE", size=13, font="Helvetica:style=Bold",
@@ -30,9 +30,13 @@ module px_brain_box() c_brain() difference() {           // COTS IP65 ~200x150x1
     }
 }
 
-module px_actuator() c_act() {                           // body + extended rod
-    rotate([0,90,0]) cylinder(d=ACT_BODY_DIA, h=ACT_RETRACTED_L);
-    translate([ACT_RETRACTED_L,0,0]) rotate([0,90,0]) cylinder(d=14, h=ACT_STROKE*0.6);
+module px_actuator(len) c_act() {                        // PA-14P, pin at origin, rod pin at x=len
+    rotate([90,0,0]) cylinder(d=ACT_CLEVIS_W, h=ACT_CLEVIS_W, center=true);
+    rotate([0,90,0]) translate([0,0,8]) cylinder(d=29.7, h=ACT_RETRACTED_L-30);        // barrel
+    translate([14,0,-34]) rotate([0,90,0]) cylinder(d=ACT_BODY_DIA, h=118);            // motor + gearbox, side by side
+    translate([12,0,-17]) rbox_full([44,36,70],8);
+    rotate([0,90,0]) translate([0,0,ACT_RETRACTED_L-30]) cylinder(d=20, h=len-ACT_RETRACTED_L+24);  // rod
+    translate([len,0,0]) rotate([90,0,0]) cylinder(d=ACT_CLEVIS_W, h=ACT_CLEVIS_W, center=true);
 }
 // ANN-MB-00 on its Ø96 printed plate + Ø120 aluminium ground plane (z=0 = plate underside)
 module px_gps_ant() {
@@ -40,7 +44,11 @@ module px_gps_ant() {
     c_mast()   translate([0,0,GPS_PLATE_TH]) cylinder(d=ANT_GROUND_PLANE_D, h=ANT_GROUND_PLANE_T);
     c_sensor() translate([0,0,GPS_PLATE_TH + ANT_GROUND_PLANE_T]) ann_mb_body();
 }
-module px_lidar()   c_sensor() cylinder(d=LIDAR_DIA, h=LIDAR_H);
+module px_lidar()   c_sensor() {                          // RPLidar A1M8: teardrop base + turret (Slamtec LD108)
+    hull() { cylinder(d=LIDAR_W, h=20); translate([-(LIDAR_L-LIDAR_W/2-12),0,0]) cylinder(d=24, h=20); }
+    translate([0,0,20]) cylinder(d=LIDAR_TURRET_DIA-6, h=5);
+    translate([0,0,25]) cylinder(d=LIDAR_TURRET_DIA, h=LIDAR_H-25);
+}
 module px_camera()  c_sensor() cube([CAM_W, CAM_L, 30], center=true);
 module px_estop()   c_safety() { cylinder(d=30,h=40); translate([0,0,40]) sphere(d=ESTOP_BEZEL_DIA); }
 module px_mast(h)   c_mast() cylinder(d=20, h=h);
@@ -49,19 +57,17 @@ module px_mast(h)   c_mast() cylinder(d=20, h=h);
 // Each subsystem is its own module so the GLB can export them as separate
 // nodes (exploded-view animation on the site). retrofit() = the whole kit.
 module retro_brain()                                   // 1) brain box on the seat pan
-    translate([M_WHEELBASE*0.18, 0, M_SEAT_Z+25+52]) px_brain_box();
+    translate([M_SEAT_X, 0, M_SEAT_Z+25+52]) px_brain_box();
 
-module retro_actuators()                               // 2) rail up to each lap-bar clamp
+module retro_actuators()                               // 2) rail up to each lap-bar clamp, true pin-to-pin length
     for (s=[-1,1]) {
-        cp = lapbar_clamp_pos(s);                 // clamp point (world)
-        anchor = [cp[0]-ACT_RETRACTED_L*0.6, cp[1], M_REAR_WHEEL_D/2+M_RAIL+40];
-        translate(anchor)
-            rotate([0,0, s*4])
-                rotate([0, -atan2(cp[2]-anchor[2], ACT_RETRACTED_L), 0])
-                    px_actuator();
+        a = actuator_anchor(s); v = lapbar_clamp_pos(s) - a; len = norm(v);
+        assert(len >= ACT_RETRACTED_L && len <= ACT_RETRACTED_L+ACT_STROKE, "actuator cannot reach the lap bar");
+        translate(a) rotate([0, 0, atan2(v[1], v[0])]) rotate([0, -asin(v[2]/len), 0]) px_actuator(len);
     }
 
 module retro_gps() {                                   // 3) GPS mast, antenna high & clear
+    c_mast() translate([GPS_MAST_X-20, GPS_MAST_Y-20, M_RAIL_Z+M_RAIL]) cube([40, 40, M_SEAT_Z+240-M_RAIL_Z-M_RAIL]);  // fabricated post (no ROPS)
     translate([GPS_MAST_X, GPS_MAST_Y, M_SEAT_Z+200]) {
         px_mast(560);
         if (!DUAL_ANTENNA) translate([0,0,560]) px_gps_ant();  // dual: antennas ride the crossbar
@@ -78,11 +84,11 @@ module retro_camera()                                  // 5) camera below the Li
     translate([M_WHEELBASE-30, 0, M_REAR_WHEEL_D/2+M_RAIL+180])
         rotate([0,15,0]) px_camera();
 
-module retro_estop()                                   // 6) e-stop on the right rail
-    translate([M_WHEELBASE*0.05, M_FRAME_W/2+30, M_REAR_WHEEL_D/2+M_RAIL]) px_estop();
+module retro_estop()                                   // 6) e-stop at the rear of the right console top
+    translate([20, (M_POD_IN+M_POD_OUT)/2 - 10, 640]) px_estop();
 
 // GPS mast geometry shared by the mast, sonar and baseline proxies
-GPS_MAST_X   = M_WHEELBASE*0.18 - SEAT_DEPTH/2 - 40 + 30;
+GPS_MAST_X   = M_SEAT_X - SEAT_DEPTH/2 - 70;    // just behind the seat back
 GPS_MAST_Y   = -M_FRAME_W/2;
 GPS_MAST_TOP = M_SEAT_Z + 200 + 560;
 DUAL_ANTENNA = is_undef(DUAL_ANTENNA) ? false : DUAL_ANTENNA;
@@ -113,7 +119,7 @@ module px_display() {
     color([0.05,0.07,0.10]) translate([-TD2_ACTIVE_L/2, -TD2_ACTIVE_W/2, TD2_H]) cube([TD2_ACTIVE_L, TD2_ACTIVE_W, 0.6]);
 }
 module retro_display()                                 // on the brain-box lid, facing the right-side
-    translate([M_WHEELBASE*0.18 + 20, 0, M_SEAT_Z+25+52+52.5]) {   // (e-stop) side, tilted up 20 deg
+    translate([M_SEAT_X + 20, 0, M_SEAT_Z+25+52+52.5]) {   // (e-stop) side, tilted up 20 deg
         c_brain() for (sx=[-1,1]) translate([sx*52.3, 0, 0]) translate([-3,-12,0]) cube([6, 24, 96]);
         c_brain() translate([-55.3, -20, 0]) cube([110.6, 40, 6]);
         translate([0, -10, 82]) rotate([-70,0,0]) translate([0,0,6]) px_display();
@@ -131,7 +137,7 @@ module retro_baseline()
         }
     }
 
-module retrofit() {
+module retrofit() handed() {
     retro_brain();
     retro_actuators();
     retro_gps();
@@ -148,37 +154,54 @@ module retrofit() {
 // "blade" exports ONE blade centered at origin — build_glb.py instances it at
 // blade_pos(-1/0/1) as three nodes and bakes a spin animation on them.
 SHOW = is_undef(SHOW) ? "all" : SHOW;
-if (SHOW=="all")    { mower_full(lap_angle=6); mower_tpms_accent(); retrofit(); }
+if (SHOW=="all")    { mower_full(lap_angle=0); mower_tpms_accent(); retrofit(); }
 // "hero": base machine + retrofit, no Phase-3 attachments (README orbit GIF + social card)
-if (SHOW=="hero")   { mower(lap_angle=6); mower_tpms_accent(); retrofit(); }
+if (SHOW=="hero")   { mower(lap_angle=0); mower_tpms_accent(); retrofit(); }
 if (SHOW=="body")   { mower_frame(); mower_engine(); mower_footdeck(); mower_fenders();
-                      mower_rims(); }              // deck exports separately (deck-height anim)
+                      }                            // deck exports separately (deck-height anim)
 if (SHOW=="deck")   { mower_deck(); mower_deck_details(); }
-if (SHOW=="black")  { mower_wheels(); mower_seat(); mower_lapbar(1,6); mower_lapbar(-1,6);
+if (SHOW=="black")  { mower_wheels(); mower_seat(); mower_lapbar(1,0); mower_lapbar(-1,0);
                       mower_casters(); mower_fueltanks(); mower_seatframe(); mower_dash();
-                      mower_engine_detail(); mower_branding(); }
+                      mower_engine_detail(); }
 // black split for export memory (single-tree CGAL on all 4 treaded tyres OOMs):
 // build_glb.py loads black_a + black_b and concatenates them into one node.
 if (SHOW=="black_a") { mower_wheels(); mower_casters(); }
-if (SHOW=="black_b") { mower_seat(); mower_lapbar(1,6); mower_lapbar(-1,6);
+if (SHOW=="black_b") { mower_seat(); mower_lapbar(1,0); mower_lapbar(-1,0);
                        mower_fueltanks(); mower_seatframe(); mower_dash();
-                       mower_engine_detail(); mower_branding(); }
+                       mower_engine_detail(); }
 if (SHOW=="retro")  retrofit();
 if (SHOW=="accent") { mower_accents(); mower_tpms_accent(); }
 if (SHOW=="blade")  mower_blade();
+if (SHOW=="rims")   mower_rims();
+if (SHOW=="letters") mower_branding();
+// finer split for the Blender renderer (cad/render_blender.py), exported as coloured .off
+if (SHOW=="tyres_rear")  both() translate([0, M_REAR_TRACK/2, M_REAR_WHEEL_D/2]) mower_wheel(M_REAR_WHEEL_D, M_REAR_WHEEL_W, lugs=34);
+if (SHOW=="tyres_front") both() translate([M_WHEELBASE, M_CASTER_TRACK/2, M_FRONT_CASTER_D/2]) mower_wheel(M_FRONT_CASTER_D, M_FRONT_CASTER_W);
+if (SHOW=="seat")        { mower_seat(); mower_seatframe(); }
+if (SHOW=="casters")     mower_casters();
+if (SHOW=="controls")    { mower_dash(); mower_lapbar(1,0); mower_lapbar(-1,0); }
+if (SHOW=="tank")        mower_fueltanks();
+if (SHOW=="engine")      mower_engine_detail();
+if (SHOW=="deck_shell")  mower_deck();
+if (SHOW=="deck_parts")  mower_deck_details();
 // per-subsystem exports for the exploded-view GLB nodes
-if (SHOW=="retro_brain")     retro_brain();
-if (SHOW=="retro_actuators") retro_actuators();
-if (SHOW=="retro_gps")       retro_gps();
-if (SHOW=="retro_lidar")     retro_lidar();
-if (SHOW=="retro_camera")    retro_camera();
-if (SHOW=="retro_estop")     retro_estop();
-if (SHOW=="retro_sonar")     retro_sonar();
-if (SHOW=="retro_display")   retro_display();
-if (SHOW=="retro_baseline")  retro_baseline();
+if (SHOW=="retro_brain")     handed() retro_brain();
+if (SHOW=="retro_actuators") handed() retro_actuators();
+if (SHOW=="retro_gps")       handed() retro_gps();
+if (SHOW=="retro_lidar")     handed() retro_lidar();
+if (SHOW=="retro_camera")    handed() retro_camera();
+if (SHOW=="retro_estop")     handed() retro_estop();
+if (SHOW=="retro_sonar")     handed() retro_sonar();
+if (SHOW=="retro_display")   handed() retro_display();
+if (SHOW=="retro_baseline")  handed() retro_baseline();
 // Phase-3 attachments — each a separate GLB node (exploded-view + future anims)
-if (SHOW=="bagger_frame")  mower_bagger_frame();
-if (SHOW=="bagger_bins")   mower_bagger_bins();
-if (SHOW=="boom_asm")      mower_boom();
-if (SHOW=="sprayer_frame") mower_sprayer_frame();
-if (SHOW=="sprayer_tank")  mower_sprayer_tank();
+if (SHOW=="bagger_frame")  handed() mower_bagger_frame();
+if (SHOW=="dump_act_body") handed() mower_dump_act_body();
+if (SHOW=="dump_act_rod")  handed() mower_dump_act_rod();
+if (SHOW=="bagger_chute")  handed() mower_bagger_chute();
+if (SHOW=="chute_collar")  handed() mower_chute_collar();
+if (SHOW=="chute")         mower_chute();
+if (SHOW=="bagger_bins")   handed() mower_bagger_bins();
+if (SHOW=="boom_asm")      handed() mower_boom();
+if (SHOW=="sprayer_frame") handed() mower_sprayer_frame();
+if (SHOW=="sprayer_tank")  handed() mower_sprayer_tank();

@@ -56,10 +56,10 @@ A 52" deck spins ~3 lb of steel at ~18,000 fpm tip speed. An autonomous bug here
 
 - **Actuators:** 2× 12 V linear actuators, **100 mm (4″) stroke**, **position-feedback pot**. Reference unit = **Progressive Automations PA-14P** (exact CAD dims in `params.scad`): body Ø38.1 mm, retracted 241.6 / extended 343.2 mm pin-to-pin, **1/4″ (6.35 mm) clevis pin both ends**, 6-pin Molex feedback (0–10 kΩ).
   **⚠ Weatherproofing gap:** the genuine PA-14P is **IP54 (splash only), NOT IP66** — for an outdoor mower add a **rubber rod boot + a shield over the rod/gland**, or source a true IP66 actuator. (The Amazon listing claims "IP65/169 lb"; PA-14P 4″ datasheet is 35–150 lb / IP54 — verify the actual unit on arrival.)
-  **Force:** a hydrostatic lap bar + return-to-neutral spring needs ~**100–220 N**; the 150 lb (≈667 N) SKU is ample. Do not use hobby micro-actuators (Actuonix L16). Confirm force on YOUR machine with a fish scale.
+  **Force:** a hydrostatic lap bar + return-to-neutral spring needs ~**100–220 N**; the 150 lb (≈667 N) SKU is ample **only if the anchor gives it leverage**: from the rail top the moment arm works out at ~34 mm and ~99 N at the clamp height, below what is needed; anchored level with the clamp pin it is ~78 mm and ~226 N, but a full stroke then takes 2.1 s instead of 1.0 s (`sim/linkage.py`, estimated bar geometry). Do not use hobby micro-actuators (Actuonix L16). Confirm force on YOUR machine with a fish scale.
 - **Linkage:** the printed `lapbar_yoke` clamps the bar; a clevis + pushrod ties to the actuator rod. The actuator body anchors to the frame rail via the printed `rail_anchor`. **Drill the lap bar and add a through-pin** — a clamp alone can creep under vibration.
 - **Closed loop:** the feedback pot tells the FC the true lever position → ArduPilot servo output drives the H-bridge until position matches command. Calibrate full-fwd / neutral / full-rev endpoints in Mission Planner.
-- **Neutral safety:** spring return + actuator default-to-center; on power loss the bars must fall to neutral (machine coasts to stop), never stick in gear. Verify this mechanically.
+- **Neutral safety:** spring return + actuator default-to-center; on power loss the bars must fall to neutral (machine coasts to stop), never stick in gear. Verify this mechanically. The PA-14P is screw-driven and is expected to hold position unpowered, so the return spring may not be able to move the bar: treat a powered-down actuator as a bar stuck where it was, and rely on the e-stop's ignition kill, until tested.
 
 ---
 

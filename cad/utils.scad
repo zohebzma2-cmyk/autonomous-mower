@@ -19,6 +19,7 @@ module rbox(size, r) {            // 3D rounded box (vertical edges), centered X
 }
 module rbox_full(size, r) {       // 3D box rounded on all edges (minkowski)
     w = size[0]-2*r; h = size[1]-2*r; d = size[2]-2*r;
+    assert(min(w,h,d) > 0, str("rbox_full: radius ", r, " too big for ", size));   // else the part silently vanishes
     minkowski() { cube([w, h, d], center=true); sphere(r); }
 }
 

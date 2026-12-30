@@ -31,6 +31,9 @@ STATIC_GROUPS = {
     "deck":   ([0.72, 0.11, 0.10, 1.0],      0.15,   0.34,   90_000),  # deck = own node (height anim)
     "black":  ([0.055, 0.055, 0.06, 1.0],    0.00,   0.88,  260_000),  # matte rubber / vinyl
     "accent": ([0.93, 0.76, 0.13, 1.0],      0.10,   0.55,   30_000),  # yellow service touch-points
+    "rims":   ([0.80, 0.81, 0.82, 1.0],      0.60,   0.35,   40_000),  # painted steel wheels
+    "letters":([0.93, 0.93, 0.92, 1.0],      0.00,   0.50,   30_000),  # raised lettering
+    "chute":  ([0.055, 0.055, 0.06, 1.0],    0.00,   0.70,   10_000),  # side-discharge chute (off with the bagger)
 }
 RETRO_MAT = ([0.35, 0.37, 0.40, 1.0], 0.75, 0.35)    # brushed-metal retrofit
 BLADE_MAT = ([0.72, 0.73, 0.76, 1.0], 0.90, 0.40)    # bare steel
@@ -38,32 +41,42 @@ BLADE_MAT = ([0.72, 0.73, 0.76, 1.0], 0.90, 0.40)    # bare steel
 # Phase-3 attachments: name -> (material, explode offset). Bagger pair shares an
 # offset (it explodes as one assembly); sprayer frame/tank separate vertically.
 ATTACH_GROUPS = {
-    "bagger_frame":  (([0.72, 0.11, 0.10, 1.0], 0.15, 0.34), (-0.40, 0.28, 0.00)),
-    "bagger_bins":   (([0.09, 0.09, 0.10, 1.0], 0.05, 0.75), (-0.40, 0.28, 0.00)),
-    "boom_asm":      (RETRO_MAT,                              ( 0.28, 0.22, 0.30)),
-    "sprayer_frame": (([0.09, 0.09, 0.10, 1.0], 0.05, 0.75), (-0.60, 0.05, 0.00)),
-    "sprayer_tank":  (([0.93, 0.76, 0.13, 1.0], 0.10, 0.55), (-0.60, 0.35, 0.00)),
+    "bagger_frame":  (([0.72, 0.11, 0.10, 1.0], 0.15, 0.34), (-0.40, 0.28,  0.00)),
+    "dump_act_body": (RETRO_MAT,                              (-0.40, 0.28,  0.00)),
+    "dump_act_rod":  (BLADE_MAT,                              (-0.40, 0.28,  0.00)),
+    "bagger_bins":   (([0.09, 0.09, 0.10, 1.0], 0.05, 0.75), (-0.40, 0.28,  0.00)),
+    "bagger_chute":  (([0.09, 0.09, 0.10, 1.0], 0.05, 0.75), (-0.10, 0.34,  0.10)),
+    "chute_collar":  (RETRO_MAT,                              (-0.22, 0.34,  0.05)),
+    "boom_asm":      (RETRO_MAT,                              ( 0.28, 0.22, -0.30)),
+    "sprayer_frame": (([0.09, 0.09, 0.10, 1.0], 0.05, 0.75), (-0.60, 0.05,  0.00)),
+    "sprayer_tank":  (([0.93, 0.76, 0.13, 1.0], 0.10, 0.55), (-0.60, 0.35,  0.00)),
 }
 
 # subsystem -> explode offset in GLB metres (X fwd, Y up, Z = world -Y/right)
 RETRO_SUBS = {
-    "retro_brain":     ( 0.00, 0.55,  0.00),
-    "retro_actuators": ( 0.00, 0.30,  0.00),
-    "retro_gps":       ( 0.00, 0.45,  0.18),   # up + out over the left side
-    "retro_lidar":     ( 0.22, 0.40,  0.00),
-    "retro_camera":    ( 0.35, 0.15,  0.00),
-    "retro_estop":     ( 0.00, 0.18, -0.35),   # out over the right side
-    "retro_sonar":     ( 0.10, 0.55,  0.18),   # up off the GPS mast
-    "retro_display":   ( 0.00, 0.40, -0.25),   # up + out toward the right (screen) side
+    "retro_brain":     ( 0.00, 0.55,   0.00),
+    "retro_actuators": ( 0.00, 0.30,   0.00),
+    "retro_gps":       ( 0.00, 0.45,  -0.18),   # up + out over the left side
+    "retro_lidar":     ( 0.22, 0.40,   0.00),
+    "retro_camera":    ( 0.35, 0.15,   0.00),
+    "retro_estop":     ( 0.00, 0.18,  0.35),   # out over the right side
+    "retro_sonar":     ( 0.10, 0.55,  -0.18),   # up off the GPS mast
+    "retro_display":   ( 0.00, 0.40,  0.25),   # up + out toward the right (screen) side
 }
 BLADE_EXPLODE = (0.0, -0.30, 0.0)                    # blades drop out of the deck
 # bagger bins pivot about the dump torque tube (mower.scad: BAG_X1+40, z=440);
 # the bins mesh is re-centred on this point so a rotation channel = a real dump
 BIN_PIVOT_MM = np.array([-1110.0, 0.0, 440.0])
+# dump actuator pins at rest (mower.scad DUMP_A / DUMP_T); body and rod swing about the lower one
+DUMP_A_MM, DUMP_T_MM = np.array([-710.0, 0.0, 285.0]), np.array([-927.0, 0.0, 560.0])
+PIVOTS = {"bagger_bins": BIN_PIVOT_MM, "dump_act_body": DUMP_A_MM, "dump_act_rod": DUMP_A_MM}
+# magnetic chute joint: the collar slides back along the joint axis before the bins move
+CHUTE_AXIS_MM = np.array([-0.7567, 0.0, 0.6538])     # mower.scad CHUTE_N
+CHUTE_SLIDE_MM = 25.0
 DUMP_ANGLE_DEG = 52.0
-DUMP_TIMES = [0.0, 3.0, 5.0, 8.0]                    # raise 3s, hold 2s, lower 3s
+DUMP_TIMES = [0.0, 0.7, 3.7, 5.7, 8.7, 9.4]          # chute lets go, raise 3s, hold 2s, lower 3s, re-latch
 # blade_pos() from mower.scad: [M_DECK_X, i*M_DECK_W*0.3, 112] for i in -1/0/1 (mm)
-BLADE_POS_MM = [np.array([620.0, i * 1321 * 0.3, 112.0]) for i in (-1, 0, 1)]
+BLADE_POS_MM = [np.array([650.0, i * 1321 * 0.3, 112.0]) for i in (-1, 0, 1)]
 SPIN_PERIOD = 0.6                                    # seconds per revolution
 EXPLODE_T = 1.0                                      # explode timeline length (s)
 
@@ -153,7 +166,7 @@ def inject_animations(path, blade_names, blade_bases):
     for name, off in RETRO_SUBS.items():
         add(name, [0.0, 0.0, 0.0], off)
     for name, (_, off) in ATTACH_GROUPS.items():
-        base = list(world_to_glb(BIN_PIVOT_MM)) if name == "bagger_bins" else [0.0, 0.0, 0.0]
+        base = list(world_to_glb(PIVOTS[name])) if name in PIVOTS else [0.0, 0.0, 0.0]
         add(name, base, off)
     for n, base in zip(blade_names, blade_bases):
         add(n, list(base), BLADE_EXPLODE)
@@ -176,13 +189,13 @@ def inject_animations(path, blade_names, blade_bases):
 
     # ---- assemble (#11): parts fly IN, staggered in build order, 8s ----------
     order = ["retro_brain", "retro_actuators", "retro_gps", "retro_lidar", "retro_camera",
-             "retro_estop", "retro_sonar", "retro_display"] + list(blade_names) + ["bagger_frame", "bagger_bins", "boom_asm",
+             "retro_estop", "retro_sonar", "retro_display"] + list(blade_names) + ["bagger_frame", "dump_act_body", "dump_act_rod", "bagger_bins", "bagger_chute", "chute_collar", "boom_asm",
              "sprayer_frame", "sprayer_tank"]
     offs = dict(RETRO_SUBS); offs.update({n: BLADE_EXPLODE for n in blade_names})
     offs.update({k: v[1] for k, v in ATTACH_GROUPS.items()})
     bases = {n: [0.0, 0.0, 0.0] for n in order}
     bases.update({n: list(b) for n, b in zip(blade_names, blade_bases)})
-    bases["bagger_bins"] = list(world_to_glb(BIN_PIVOT_MM))
+    bases.update({n: list(world_to_glb(p)) for n, p in PIVOTS.items()})
     a_samp, a_chan = [], []
     TOTAL = 8.0
     for i, n in enumerate(order):
@@ -199,11 +212,34 @@ def inject_animations(path, blade_names, blade_bases):
     t_dump = buf.accessor(np.array(DUMP_TIMES), pygltflib.SCALAR)
     a = np.radians(DUMP_ANGLE_DEG)
     q0, q1 = [0, 0, 0, 1], [0, 0, float(np.sin(a/2)), float(np.cos(a/2))]
-    q_dump = buf.accessor(np.array([q0, q1, q1, q0]), pygltflib.VEC4)
+    q_dump = buf.accessor(np.array([q0, q0, q1, q1, q0, q0]), pygltflib.VEC4)
+    slide = -CHUTE_AXIS_MM * CHUTE_SLIDE_MM / 1000.0
+    slide = np.array([slide[0], slide[2], -slide[1]]); rest = np.zeros(3)
+    v_slide = buf.accessor(np.array([rest, slide, slide, slide, slide, rest]), pygltflib.VEC3)
+    # the bins may not dump with the sprayer hitched, so it is not on the machine in this clip
+    t_gone = buf.accessor(np.array([0.0, DUMP_TIMES[-1]]), pygltflib.SCALAR)
+    v_gone = buf.accessor(np.full((2, 3), 1e-4), pygltflib.VEC3)
+    # actuator keys, sampled through the arc so the rod end stays on its pin
+    up = np.concatenate([[0], np.linspace(0, 1, 13), np.linspace(1, 0, 13), [0]])
+    ta = np.concatenate([[0], np.linspace(DUMP_TIMES[1], DUMP_TIMES[2], 13), np.linspace(DUMP_TIMES[3], DUMP_TIMES[4], 13), [DUMP_TIMES[5]]])
+    rest_v, r0 = DUMP_T_MM - DUMP_A_MM, DUMP_T_MM - BIN_PIVOT_MM
+    qa, pa = [], []
+    for u in up:
+        w = a * u
+        v = BIN_PIVOT_MM + [r0[0]*np.cos(w) - r0[2]*np.sin(w), 0, r0[0]*np.sin(w) + r0[2]*np.cos(w)] - DUMP_A_MM
+        s = np.arctan2(v[2], v[0]) - np.arctan2(rest_v[2], rest_v[0])
+        qa.append([0, 0, np.sin(s/2), np.cos(s/2)])
+        pa.append(world_to_glb(DUMP_A_MM + v / np.linalg.norm(v) * (np.linalg.norm(v) - np.linalg.norm(rest_v))))
+    t_act = buf.accessor(ta, pygltflib.SCALAR); q_act = buf.accessor(np.array(qa), pygltflib.VEC4); p_act = buf.accessor(np.array(pa), pygltflib.VEC3)
+    chan = lambda s, n, path: pygltflib.AnimationChannel(  # noqa: E731
+        sampler=s, target=pygltflib.AnimationChannelTarget(node=node_idx[n], path=path))
+    samp = lambda i, o, k="LINEAR": pygltflib.AnimationSampler(input=i, output=o, interpolation=k)  # noqa: E731
     glb.animations.append(pygltflib.Animation(name="dump",
-        samplers=[pygltflib.AnimationSampler(input=t_dump, output=q_dump, interpolation="LINEAR")],
-        channels=[pygltflib.AnimationChannel(sampler=0,
-                  target=pygltflib.AnimationChannelTarget(node=node_idx["bagger_bins"], path="rotation"))]))
+        samplers=[samp(t_dump, q_dump), samp(t_dump, v_slide), samp(t_gone, v_gone, "STEP"),
+                  samp(t_act, q_act), samp(t_act, p_act)],
+        channels=[chan(0, "bagger_bins", "rotation"), chan(1, "chute_collar", "translation"),
+                  chan(2, "sprayer_frame", "scale"), chan(2, "sprayer_tank", "scale"),
+                  chan(3, "dump_act_body", "rotation"), chan(3, "dump_act_rod", "rotation"), chan(4, "dump_act_rod", "translation")]))
 
     buf.finish()
     glb.save(path)
@@ -219,15 +255,15 @@ def main(stl_dir, out_path):
         mesh.visual = pbr(*RETRO_MAT, "mower_retro")
         scene.add_geometry(mesh, node_name=name, geom_name=name)
     for name, (mat, _) in ATTACH_GROUPS.items():
-        if name == "bagger_bins":                    # pivot-centred for the dump animation
+        if name in PIVOTS:                           # pivot-centred for the dump animation
             mesh = trimesh.load(f"{stl_dir}/assembly_{name}.stl")
             if len(mesh.faces) > 60_000:
                 mesh = mesh.simplify_quadric_decimation(face_count=60_000)
-            mesh.apply_translation(-BIN_PIVOT_MM)
+            mesh.apply_translation(-PIVOTS[name])
             mesh.apply_transform(ROT)
             mesh.apply_scale(0.001)
             mesh.visual = pbr(*mat, f"att_{name}")
-            T = np.eye(4); T[:3, 3] = world_to_glb(BIN_PIVOT_MM)
+            T = np.eye(4); T[:3, 3] = world_to_glb(PIVOTS[name])
             scene.add_geometry(mesh, node_name=name, geom_name=name, transform=T)
             continue
         mesh = load_group(stl_dir, name, 60_000)

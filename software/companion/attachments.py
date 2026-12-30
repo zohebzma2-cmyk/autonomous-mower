@@ -76,6 +76,13 @@ def can_crank(d: dict) -> tuple:
 BAGGER_FULL_MIN = 18.0         # minutes of heavy cut to fill the bins (tune on grass)
 DUMP_RAISE_S, DUMP_HOLD_S, DUMP_LOWER_S = 3.0, 2.0, 3.0
 
+# The blower chute joins the bins through a magnetic coupling (PRINT_chute_ring_*):
+# permanent magnets hold it shut, a coil pulse cancels them, springs push it apart.
+# Unpowered = held, so a dead battery or an e-stop never drops the chute. A reed switch
+# across the joint reports "latched" / "open", and the bins may not lift until it reads open.
+CHUTE_CLEAR_S = 0.3            # joint must read open this long before the bins move
+CHUTE_TIMEOUT_S = 2.0          # no confirmation by then = fault, bins stay put
+
 def bagger_fill_step(fill_pct: float, blade_on: bool, grass_pct: float | None, dt_s: float) -> float:
     """Advance the fill estimate by dt_s of mowing."""
     if not blade_on:
@@ -88,11 +95,78 @@ def can_dump(d: dict) -> tuple:
         return False, "E-STOP engaged"
     if (d.get("speed") or 0) > 0.05:
         return False, "stop before dumping"
+    if (d.get("bagger") or {}).get("attached") is False:
+        return False, "no bagger fitted"
     if d.get("blade"):
         return False, "blade off before dumping"
     if (d.get("bagger") or {}).get("state") not in (None, "idle"):
         return False, "dump already in progress"
+    # The bins tip straight back over the hitch: a towed sprayer sits right where the load lands.
+    if (d.get("sprayer") or {}).get("attached"):
+        return False, "unhitch the sprayer before dumping, the bins would empty onto it"
     return True, None
+
+def can_hitch_sprayer(d: dict) -> tuple:
+    if bagger_busy(d):
+        return False, "bins are not down and latched, finish the dump cycle before hitching the sprayer"
+    return True, None
+
+def bagger_busy(d: dict) -> bool:
+    """True while a fitted bagger is mid-dump or its chute is not latched."""
+    bag = d.get("bagger") or {}
+    if not bag.get("attached"):
+        return False
+    return bag.get("state") not in (None, "idle") or bag.get("chute", "latched") != "latched"
+
+def can_run_with_bagger(d: dict) -> tuple:
+    """Driving and mowing both need the bins down and the chute closed."""
+    if bagger_busy(d):
+        return False, "bagger bins up or chute open, run the dump cycle to re-latch it"
+    return True, None
+
+def bagger_step(bag: dict, dt_s: float) -> tuple:
+    """Advance the dump cycle: releasing -> raising -> dumping -> lowering -> latching -> idle.
+    bag["chute"] is the reed-switch reading ("latched" or "open"). Returns (bag, message)."""
+    bag = dict(bag)
+    state = bag.get("state")
+    if state in (None, "idle"):
+        return bag, None
+    bag["t"] = t = round(bag.get("t", 0.0) + dt_s, 3)
+    chute = bag.get("chute", "latched")
+    if state == "releasing":
+        bag["open_s"] = round(bag.get("open_s", 0.0) + dt_s, 3) if chute == "open" else 0.0
+        if bag["open_s"] >= CHUTE_CLEAR_S:
+            bag.update(state="raising", t=0.0)
+            return bag, "bagger: chute clear, raising bins"
+        if t >= CHUTE_TIMEOUT_S:
+            bag.update(state="idle", t=0.0)
+            return bag, "bagger FAULT: chute did not release, bins not raised"
+    elif state == "raising":
+        if chute != "open":                    # sensor changed its mind mid-lift: go back down
+            bag.update(state="lowering", t=0.0)
+            return bag, "bagger FAULT: chute sensor lost, lowering bins"
+        if t >= DUMP_RAISE_S:
+            bag.update(state="dumping", t=0.0)
+    elif state == "dumping" and t >= DUMP_HOLD_S:
+        bag.update(state="lowering", t=0.0, fill_pct=0.0)
+    elif state == "lowering" and t >= DUMP_LOWER_S:
+        bag.update(state="latching", t=0.0)
+    elif state == "latching":
+        if chute == "latched":
+            bag.update(state="idle", t=0.0)
+            return bag, "bagger: bins down, chute latched \u2713"
+        if t >= CHUTE_TIMEOUT_S:
+            bag.update(state="idle", t=0.0)
+            return bag, "bagger FAULT: chute did not re-latch, blade and drive blocked"
+    return bag, None
+
+def sim_chute(bag: dict) -> str:
+    """Simulated reed switch: the joint opens or closes ~0.4 s after it is told to."""
+    if bag.get("state") == "releasing" and bag.get("t", 0.0) >= 0.4:
+        return "open"
+    if bag.get("state") == "latching" and bag.get("t", 0.0) >= 0.4:
+        return "latched"
+    return str(bag.get("chute", "latched"))
 
 # ---------------------------------------------------------------- blower / trimmer boom
 # A rotating boom on the front corner carries a 12/24V blower volute and a

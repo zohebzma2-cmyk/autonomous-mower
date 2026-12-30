@@ -192,12 +192,13 @@ svg.mower{position:relative;height:215px;transition:filter .3s}
     <button class="btn teach" id="teachBtn" onclick="toggleTeach()">Teach path</button>
     <button class="btn blade" id="bladeBtn" onclick="toggleBlade()">Blade off</button>
   </div>
-  <div class="row">
+  <div class="row" style="display:grid;grid-template-columns:repeat(3,1fr)">
     <button class="btn" id="engineBtn" onclick="toggleEngine()">Engine</button>
     <button class="btn" id="dumpBtn" onclick="cmd('bagger_dump')">Dump bags</button>
     <button class="btn" id="blowerBtn" onclick="toggleBlower()">Blower</button>
     <button class="btn" id="trimBtn" onclick="toggleTrimmer()">Trimmer</button>
     <button class="btn" id="sprayBtn" onclick="toggleSprayer()">Sprayer</button>
+    <button class="btn" id="unhitchBtn" style="display:none" onclick="cmd('sprayer',{attached:false})">Unhitch sprayer</button>
   </div>
   <div class="foot" id="svcline" style="text-align:left"></div>
 
@@ -472,7 +473,10 @@ function render(s){
   const dB=document.getElementById('dumpBtn');
   if(dB){ const bg=s.bagger||{}; dB.textContent = bg.state && bg.state!=='idle' ? ('Dump: '+bg.state)
             : ('Dump '+Math.round(bg.fill_pct||0)+'%');
-          dB.disabled = !(bg.attached); }
+          const hitched=!!(s.sprayer&&s.sprayer.attached);
+          if(hitched && (!bg.state||bg.state==='idle')) dB.textContent='Dump locked: sprayer on';
+          dB.title = hitched ? 'Unhitch the sprayer first. The bins would empty onto it.' : '';
+          dB.disabled = !bg.attached || hitched; }
   const blB=document.getElementById('blowerBtn');
   if(blB) blB.classList.toggle('armed', !!(s.boom&&s.boom.blower));
   const tB=document.getElementById('trimBtn');
@@ -481,7 +485,8 @@ function render(s){
   if(spB){ const sp=s.sprayer||{};
     spB.textContent = !sp.attached ? 'Hitch sprayer' :
       (sp.spraying ? 'Spray '+Math.round(sp.tank_pct)+'% · d'+(sp.pump_duty||0) : 'Sprayer '+Math.round(sp.tank_pct)+'%');
-    spB.classList.toggle('armed', !!sp.spraying); }
+    spB.classList.toggle('armed', !!sp.spraying);
+    const uB=document.getElementById('unhitchBtn'); if(uB) uB.style.display = sp.attached?'':'none'; }
   const svc=document.getElementById('svcline');
   if(svc){
     const bits=[];

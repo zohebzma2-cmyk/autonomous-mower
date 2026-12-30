@@ -4,6 +4,19 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
 [DESIGN-LOG.md](DESIGN-LOG.md).
 
 ## Unreleased
+**CAD fidelity, renders and a physics sim**
+
+- **The machine model is rebuilt** against the owner's manual and measured from its real mesh:
+  1968 × 1610 × 1039 mm, all within 0.1 mm. The old check tested a formula and passed while the mesh
+  was 18 mm too long. Also fixed: the model was mirrored (discharge chute on the left), frame rails
+  25 mm off centre, actuators that did not reach the lap bars. Sizes the manual does not publish are
+  fitted to its line drawing (`cad/fidelity/`) and stay marked as estimates until `docs/MEASURE.md`
+- **Dumping:** refused with the sprayer hitched; the chute releases itself on magnets and must confirm
+  open before the bins rise (`PRINT_chute_ring_hold`, `PRINT_chute_ring_strike`). Tests 69 → **74**
+- **Renders:** Blender stills and films from the CAD meshes (`cad/render_blender.py`), plus an animated
+  dimension drawing (`cad/drawing_film.py`)
+- **`sim/`:** MuJoCo machine model driven by the real ArduPilot Rover firmware. See `sim/README.md`
+
 **Coverage planner v2 — real yards: L/U shapes, keep-outs, the headland, and what a plan costs**
 
 ![coverage planner](coverage-plan.svg)

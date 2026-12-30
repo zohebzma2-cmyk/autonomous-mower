@@ -47,8 +47,21 @@ the dump pivot** (same 12 V actuator family as the lap-bar units).
 
 - Fill estimated from blade-on time scaled by camera grass coverage (`bagger_fill_step`)
   until a bin-full sensor is fitted; ~18 min of heavy cut fills the bins (tune on grass).
-- **Dump interlocks** (tested): machine stopped · blade off · not already dumping.
-  Cycle: raise 3 s → hold 2 s → lower 3 s.
+- **Dump interlocks** (tested in software): machine stopped · blade off · not already dumping ·
+  **tow sprayer unhitched** (it trails directly under the bins, so they would empty onto it).
+  Hitching the sprayer is likewise refused until the bins are down and the chute is latched.
+- **Magnetic chute joint, releases itself before the bins move.** The duct meets the bin inlet at a
+  face held by four Ø25 power-to-release magnets, so it stays shut with no power. To dump, the magnets
+  are pulsed, springs push the collar back 25 mm, and a reed switch has to confirm the gap *before*
+  the bins may rise. If it does not open within 2 s the cycle stops with a fault and the bins stay put.
+  Cycle: release → raise 3 s → hold 2 s → lower 3 s → re-latch. Driving, resuming a route and
+  engaging the blades are blocked until the chute reports latched again.
+- The dump actuator sits in the gap between the bins: 350 mm retracted to 534 mm at 52°, inside the
+  8″ PA-14 class range (343–546 mm). `sim/dump_sweep.py` tips the bins through the whole arc and finds
+  no contact with the rack, duct, collar, engine, seat, tank or tyres in the CAD.
+- **Design only so far:** the joint has not been printed, pull-tested or wired. The companion has no
+  output driver for the dump or magnets yet, so on a real flight controller the bagger reports
+  "not fitted" and will not run the cycle.
 - Fall-cleanup mode is just a coverage route with the bagger fitted + a dump waypoint at
   the pile: RTK drives to the pile, dumps itself, resumes.
 
@@ -107,7 +120,7 @@ The result on the map: teardrop row-ends instead of black semicircles of dead tu
 
 ---
 
-## Printable mounting hardware (8 parts — bed-gated + brim-baked like the core 24)
+## Printable mounting hardware (10 parts — bed-gated + brim-baked like the core 24)
 
 All in [`cad/attachments_brackets.scad`](../cad/attachments_brackets.scad); STLs in `cad/stl/`,
 brim-baked print files in `cad/stl/brim/`, renders in the [gallery](../gallery.html).
@@ -120,6 +133,8 @@ Dims are real STL bounding boxes from `cad/stl/MANIFEST.csv`.
 | `PRINT_blower_cradle_bottom` | (lower half + band seat) | 86 × 69 × 16 | carries the blower strap |
 | `PRINT_trimmer_motor_plate` | trimmer motor → boom tip | 92 × 92 × 8 | Ø26 shaft bore, slotted M4 motor bolts, tube U-seat |
 | `PRINT_duct_adapter` | deck discharge → Ø100 bagger hose | 136 × 112 × 64 | rect flange → round collar transition + clamp lip |
+| `PRINT_chute_ring_hold` | sliding duct collar, magnet side | 140 × 140 × 44 | 4× Ø25 × 20 power-to-release magnets, spring seats, reed switch |
+| `PRINT_chute_ring_strike` | bin inlet, steel-disc side | 140 × 140 × 13 | steel strike discs, centring cone |
 | `PRINT_dump_clevis` (×2) | dump actuator ↔ bagger frame/bin arm | 64 × 44 × 34 | ¼″ (6.5 mm) clevis pin bore, M5 base bolts — print 2; metal replacements when loads are known |
 | `PRINT_tpms_cradle` | TPMS USB receiver → inside brain box | 66 × 34 × 14 | snap walls + zip-tie slots |
 | `PRINT_sprayer_ctrl_mount` | PWM relay module → sprayer frame | 84 × 64 × 11 | 4× M3 heat-set bosses, M5 panel bolts, harness slots |
@@ -136,6 +151,7 @@ aluminium (see `docs/SOURCING-AND-FABRICATION.md`) once the geometry is proven o
 | Starter relay | already in the order sheet (40 A SPDT family) | — |
 | Choke servo | "25 kg waterproof metal gear servo" (spare of the throttle unit) | $18 |
 | Dump actuator | Progressive Automations PA-14 family, 8″ stroke class | ~$130 |
+| Chute magnets | "electro permanent magnet 25mm 12V power to release" ×4 + reed switch | $40–60 |
 | Blower | "12V 24V brushless blower fan high CFM" or repurposed EGO/leaf-blower head + ESC | $40–90 |
 | Trimmer | **owned DeWalt 60V FLEXVOLT** + trigger relay + fixed-line spool | $15 (relay + spool) |
 | Boom slew | "25 kg servo continuous slew ring" or worm-gear turntable kit | $25–50 |

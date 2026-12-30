@@ -1,171 +1,314 @@
 // SPDX-License-Identifier: MIT
 // ============================================================================
-//  MOWER MOCK-UP  —  parametric zero-turn body (reference: Gravely ZT X 52)
-//  VISUALIZATION CONTEXT ONLY — not printed. Lets us place every retrofit
-//  component on the machine and check clearance, reach, and sightlines.
+//  MOWER BODY  —  parametric zero-turn (reference: Gravely ZT X 52, model 915256)
+//  CONTEXT ONLY — not printed. Lets us place every retrofit component on the
+//  machine and check clearance, reach, and sightlines.
 //
-//  Published envelope (allmachines, ZT X 52 / Kohler 915256):
-//    overall 1968 L x 1610 W x 1039 H mm · deck 1321 (52") · rear 20x10-8 ·
-//    front 11x6-5 · 615 lb.  Tyres, deck, seat height and overall W/H below
-//    match those figures; the WHEELBASE is a [MEASURE] approximation, so the
-//    model reads ~270 mm shorter overall than the spec sheet until measured.
-//  Retrofit reference points (frame rails, seat origin, lap-bar pivot/clamp)
-//  are UNCHANGED from prototype-v1 — every bracket still aligns.
+//  AXES: X forward, +Y = operator's LEFT, Z up, origin on the ground under the
+//  rear axle. (Before v0.5 the model was mirrored: the discharge chute was on the left.)
+//
+//  WHERE EACH NUMBER COMES FROM — every constant carries one of these tags:
+//    [SPEC]    published: operator's manual 05278700B p. EN-30, model 915256
+//    [FIG]     estimated from that manual's Figure 19 (cad/fidelity/fit_manual_figure.py);
+//              the 2-sigma error is given. The figure shows the sister ZT XL trim.
+//    [EST]     styling / packaging judgement, no source
+//    [MEASURE] a tape or caliper is still needed (docs/MEASURE.md)
+//  scripts/envelope_check.py measures the exported MESH against the [SPEC] numbers.
 // ============================================================================
 include <utils.scad>
 
-// ---- Mower envelope (ZT X 52) ----------------------------------------------
-M_DECK_W      = 1321;   // 52" cutting deck width (spec)
-M_DECK_D      = 720;    // deck front-back
-M_DECK_Z      = 90;     // ground clearance of deck shell
-M_DECK_H      = 110;    // deck shell height
-M_FRAME_L     = 1500;   // main frame rail length
-M_FRAME_W     = 560;    // rail centre-centre  (~ lap bar spacing)
-M_RAIL        = 50;     // square tube size
-M_REAR_WHEEL_D= 508;    // ZT X 52: 20x10-8 → 20" dia (spec)
-M_REAR_WHEEL_W= 254;    // 10" wide (spec)
-M_FRONT_CASTER_D = 279; // 11x6-5 → 11" dia (spec)
-M_FRONT_CASTER_W = 152; // 6" wide (spec)
-M_WHEELBASE   = 1170;   // derived: tail + wheelbase + caster radius = published 1968
-                        // overall length (was 900, which jammed the deck into the
-                        // tyres). Confirm with a tape measure on the real machine.
-M_SEAT_Z      = 580;    // seat pan height off ground
-M_ENGINE      = [430, 480, 360];
-M_HAS_ROPS    = false;  // ZT X 52 has NO factory ROPS (residential) → GPS mast mounts to seat frame
+// ---- Published ---------------------------------------------------------------
+M_LENGTH      = 1968;   // [SPEC] overall length
+M_WIDTH       = 1610;   // [SPEC] overall width, chute down
+M_HEIGHT      = 1039;   // [SPEC] overall height = top of the seat back
+M_MASS_KG     = 279;    // [SPEC] 615 lb
+M_DECK_W      = 1321;   // [SPEC] cutting width (52")
+M_REAR_WHEEL_D= 508;    // [SPEC] 20x10-8
+M_REAR_WHEEL_W= 254;    // [SPEC]
+M_FRONT_CASTER_D = 279.4; // [SPEC] 11x6.5
+M_FRONT_CASTER_W = 165.1; // [SPEC]
+M_DECK_SHELL  = 1412;   // [SPEC] sister ZT X 52 (Kawasaki) width without chute, 55.6"
+
+// ---- Estimated / to measure --------------------------------------------------
+M_WHEELBASE   = 1170;   // [FIG] 1172 +/-92, rear axle to caster AXLE. [MEASURE]
+M_REAR_TRACK  = 1110;   // [FIG] 1173 +/-116, held inside the deck shell. [MEASURE]
+M_CASTER_TRACK= 925;    // [FIG] 925 +/-64 (was 480). [MEASURE]
+M_CASTER_TRAIL= 55;     // [FIG] swivel post ahead of the axle: 62, weak. [MEASURE]
+M_LAP_X       = 430;    // [FIG] 430 +/-90, lap-bar pivot x. [MEASURE]
+M_LAP_PIVOT_Z = 520;    // [MEASURE] lap-bar pivot height
+M_FRAME_W     = 560;    // [MEASURE] rail centre-centre
+M_RAIL        = FRAME_TUBE_W;   // [MEASURE] square tube
+M_RAIL_Z      = M_REAR_WHEEL_D/2;  // [EST] underside of the rails
+M_TUB_HW      = 323;    // [FIG] 323 +/-26, foot-tub half width
+M_NOSE_X      = 1165;   // [FIG] 1165 +/-116, nose plate
+M_NOSE_TOP    = 396;    // [FIG] +/-35
+M_POD_IN      = 372;    // [FIG] side-console inner face
+M_POD_OUT     = 525;    // [FIG] side-console outer face
+M_SEAT_Z      = 580;    // [FIG] cushion top ~589 at the front edge. [MEASURE]
+M_SEAT_X      = 210;    // [FIG] cushion centre
+M_DECK_Z      = 90;     // [EST] shell underside at a ~2.6" cut
+M_DECK_H      = 114;    // [SPEC] 4.5" deep shell (ZT XL 52 listing)
+M_DECK_T      = 3.04;   // [SPEC] 11-gauge fabricated
+M_DECK_X0     = 300;    // [FIG] deck rear edge 349 +/-82
+M_DECK_X1     = 1000;   // [FIG] deck front edge
+M_DECK_X      = (M_DECK_X0 + M_DECK_X1)/2;
+M_HAS_ROPS    = false;  // ZT X 52 has NO factory ROPS → GPS mast needs a fabricated post
 M_ROPS_H      = 1100;   // (only used if a ROPS is fitted)
 
-M_TAIL        = -658.5; // rear guard-hoop extreme (engine overhang behind axle)
-M_DECK_X      = 620;    // deck centre — rear edge clears the 508 tyres (254+6mm),
-                        // front edge + rollers clear the caster swing by ~50mm
-M_DECK_SHELL  = 1400;   // deck SHELL width (wider than the 1321 cutting width)
-M_CHUTE_L     = 264;    // discharge deflector length; shell + deflector = 1610 spec width
-M_SEATBACK_TOP= 1039;   // spec overall height = top of the seat back
+M_FRONT       = M_WHEELBASE + M_FRONT_CASTER_D/2;   // foremost point = caster tyre
+M_TAIL        = M_FRONT - M_LENGTH;                 // rear face of the bumper
+M_CHUTE_TIP   = -(M_WIDTH - M_DECK_SHELL/2);        // discharge chute tip (operator's right)
 
 // Blades — 52" triple spindle: 3 x 18" (460mm) blades, 63.5 wide, 5.2 thick
 BLADE_L = 460; BLADE_W = 63.5; BLADE_T = 5.2; BLADE_HOLE = 15.9;
 function blade_pos(i) = [M_DECK_X, i*M_DECK_W*0.3, 112];   // i in -1/0/1
 
-// Ground = z0. Rear axle centred at x=0; front casters forward (+X).
+// Machine-readable dump for the renderer, the physics sim and the drawings.
+echo(str("DIMS {\"length\":", M_LENGTH, ",\"width\":", M_WIDTH, ",\"height\":", M_HEIGHT,
+  ",\"mass\":", M_MASS_KG, ",\"deck_w\":", M_DECK_W, ",\"rear_d\":", M_REAR_WHEEL_D, ",\"rear_w\":", M_REAR_WHEEL_W,
+  ",\"front_d\":", M_FRONT_CASTER_D, ",\"front_w\":", M_FRONT_CASTER_W, ",\"wheelbase\":", M_WHEELBASE,
+  ",\"rear_track\":", M_REAR_TRACK, ",\"caster_track\":", M_CASTER_TRACK, ",\"trail\":", M_CASTER_TRAIL,
+  ",\"lap_x\":", M_LAP_X, ",\"lap_z\":", M_LAP_PIVOT_Z, ",\"lap_spacing\":", LAP_BAR_SPACING,
+  ",\"lap_travel\":", LAP_BAR_TRAVEL, ",\"clamp_h\":", LAP_BAR_CLAMP_HEIGHT, ",\"frame_w\":", M_FRAME_W,
+  ",\"rail\":", M_RAIL, ",\"rail_z\":", M_RAIL_Z, ",\"act_min\":", ACT_RETRACTED_L, ",\"act_stroke\":", ACT_STROKE,
+  ",\"deck_x\":", M_DECK_X, ",\"deck_x0\":", M_DECK_X0, ",\"deck_x1\":", M_DECK_X1, ",\"tail\":", M_TAIL, ",\"front\":", M_FRONT,
+  ",\"dump_anchor\":", DUMP_A, ",\"dump_pin\":", DUMP_T, "}"));
 
-// ---- envelope self-check (echoed on every render) ---------------------------
-ENV_L = (M_WHEELBASE + M_FRONT_CASTER_D/2) - M_TAIL;               // guard tail → caster front
-ENV_W = M_DECK_SHELL/2 + (M_DECK_SHELL/2 - 6 + M_CHUTE_L*cos(35)); // shell edge → deflector tip
-echo(str("ENVELOPE  L=", ENV_L, " (spec 1968; wheelbase derived — tape-measure to confirm)",
-         "  W=", ENV_W, " (spec 1610)",
-         "  H=", M_SEATBACK_TOP, " (spec 1039)",
-         "  deck=", M_DECK_W, " (spec 1321)"));
+// Retrofit + attachment placements were authored in a frame with +Y = operator's
+// right. handed() maps them onto this file's axes; mirror text back with unhanded().
+module handed()   mirror([0,1,0]) children();
+module unhanded() mirror([1,0,0]) children();
 
-// ---- smooth bent tube through a point list ---------------------------------
-module bent_tube(pts, d) {
+// ---- helpers ---------------------------------------------------------------
+module bent_tube(pts, d) {                      // smooth bent tube through a point list
     for (i=[0:len(pts)-2]) hull() {
         translate(pts[i])   sphere(d=d);
         translate(pts[i+1]) sphere(d=d);
     }
 }
+module skin(pts, r=7) hull() for (p=pts) translate(p) sphere(r, $fn=20);   // folded-panel solid
+module both() { children(); mirror([0,1,0]) children(); }                  // left + right
 
 // ============================================================================
-//  WHEELS — moulded turf tyres (rounded carcass + chevron lugs) on red rims
+//  WHEELS
 // ============================================================================
-module tire(d, w, lugs=0) {                 // axis = local Z
-    R = w*0.16;  ri = d*0.30;
-    rotate_extrude($fn=64)                                     // rounded carcass
+module tire(d, w, lugs=0) {                 // axis = local Z; outermost point = d/2
+    c = lugs>0 ? d - 18 : d - 6;                                // carcass below the tread
+    ri = d*0.29;  R = min(w*0.17, (c/2 - ri)*0.42);
+    rotate_extrude($fn=120)                                     // rounded carcass
         translate([0, -w/2]) offset(R)
-            translate([ri+R, R]) square([d/2 - ri - 2*R, w - 2*R]);
-    if (lugs>0) for (i=[0:lugs-1]) rotate([0,0,i*360/lugs])    // chevron lugs
-        for (s=[-1,1]) translate([d/2-7, 0, s*w*0.22])
-            rotate([s*28,0,0]) cube([10, 15, w*0.42], center=true);
-    if (lugs==0) for (k=[-1,0,1])                              // caster ribs
-        translate([0,0,k*w*0.28]) rotate_extrude($fn=48)
-            translate([d/2-2, 0]) circle(d=7);
+            translate([ri+R, R]) square([c/2 - ri - 2*R, w - 2*R]);
+    if (lugs>0) intersection() {                                // turf tread: staggered blocks
+        cylinder(d=d, h=w, center=true, $fn=120);
+        for (k=[-2:2], i=[0:lugs-1]) rotate([0,0,(i + (k%2==0?0:0.5))*360/lugs])
+            translate([d/2-9, 0, k*w*0.165]) rotate([k*9,0,0]) rbox_x([24, d*2.35/lugs, w*0.125]);
+    }
+    if (lugs==0) for (k=[-1.5,-0.5,0.5,1.5])                    // caster ribs, crest = tyre OD
+        translate([0,0,k*w*0.17]) rotate_extrude($fn=120)
+            translate([d/2-5, 0]) offset(1.5) square([7, w*0.11], center=true);
 }
+module rbox_x(v) rotate([0,90,0]) translate([0,0,-v[0]/2]) linear_extrude(v[0]) offset(4) offset(-4) square([v[2],v[1]], center=true);
 
 module mower_wheel(d, w, lugs=0) rotate([90,0,0]) tire(d, w, lugs);
-
-module mower_wheels() mower_blk() {
-    // rear drive tyres — turf tread
-    for (y=[-(M_FRAME_W/2+M_REAR_WHEEL_W/2+30), (M_FRAME_W/2+M_REAR_WHEEL_W/2+30)])
-        translate([0, y, M_REAR_WHEEL_D/2]) mower_wheel(M_REAR_WHEEL_D, M_REAR_WHEEL_W, lugs=22);
-    // front caster tyres — smooth ribbed
-    for (y=[-(M_FRAME_W/2-40), (M_FRAME_W/2-40)])
-        translate([M_WHEELBASE, y, M_FRONT_CASTER_D/2])
-            mower_wheel(M_FRONT_CASTER_D, M_FRONT_CASTER_W, lugs=0);
+module mower_wheels() mower_blk() both() {
+    translate([0, M_REAR_TRACK/2, M_REAR_WHEEL_D/2]) mower_wheel(M_REAR_WHEEL_D, M_REAR_WHEEL_W, lugs=34);
+    translate([M_WHEELBASE, M_CASTER_TRACK/2, M_FRONT_CASTER_D/2]) mower_wheel(M_FRONT_CASTER_D, M_FRONT_CASTER_W);
 }
-
-// Gravely-red pressed-steel rims + hubs + lug bolts  [red]
-module rim(d, w) rotate([90,0,0]) {
-    cylinder(d=d*0.52, h=w*0.62, center=true);                 // rim barrel
-    cylinder(d=d*0.24, h=w*0.72, center=true);                 // hub
-    for (i=[0:4]) rotate([0,0,i*72]) translate([d*0.16,0,0])   // 5 lug bolts
-        cylinder(d=16, h=w*0.76, center=true);
+module rim(d, w) rotate([90,0,0]) {             // pressed steel: barrel, dished face, hub, lugs
+    difference() {
+        cylinder(d=d*0.60, h=w*0.80, center=true);
+        for (s=[-1,1]) translate([0,0,s*w*0.40]) cylinder(d1=s>0?d*0.36:d*0.54, d2=s>0?d*0.54:d*0.36, h=w*0.30, center=true);
+    }
+    cylinder(d=d*0.17, h=w*0.62, center=true);
+    for (i=[0:4]) rotate([0,0,i*72]) translate([d*0.13,0,0]) cylinder(d=17, h=w*0.56, center=true, $fn=6);
 }
-module mower_rims() mower_mat() {
-    for (y=[-(M_FRAME_W/2+M_REAR_WHEEL_W/2+30), (M_FRAME_W/2+M_REAR_WHEEL_W/2+30)])
-        translate([0, y, M_REAR_WHEEL_D/2]) rim(M_REAR_WHEEL_D, M_REAR_WHEEL_W);
-    for (y=[-(M_FRAME_W/2-40), (M_FRAME_W/2-40)])
-        translate([M_WHEELBASE, y, M_FRONT_CASTER_D/2]) rim(M_FRONT_CASTER_D, M_FRONT_CASTER_W);
+module mower_rims() color([0.80,0.81,0.82]) both() {
+    translate([0, M_REAR_TRACK/2, M_REAR_WHEEL_D/2]) rim(M_REAR_WHEEL_D, M_REAR_WHEEL_W);
+    translate([M_WHEELBASE, M_CASTER_TRACK/2, M_FRONT_CASTER_D/2]) rim(M_FRONT_CASTER_D, M_FRONT_CASTER_W);
 }
 
 // ============================================================================
-//  FRAME — rails, cross members, caster arms, nose plate, rear guard hoop
+//  FRAME — rails, cross members, rear bumper channel, caster arms   [red]
 // ============================================================================
 module mower_frame() mower_mat() {
-    // two main rails — rear datum to just behind the caster posts
-    for (y=[-M_FRAME_W/2, M_FRAME_W/2])
-        translate([-550, y, M_REAR_WHEEL_D/2])
-            cube([M_WHEELBASE+640, M_RAIL, M_RAIL]);
-    // rear cross member (engine deck / actuator anchor rail)
-    translate([-500, 0, M_REAR_WHEEL_D/2])
-        cube([M_RAIL, M_FRAME_W+M_RAIL, M_RAIL], center=false);
-    // front cross member
-    translate([M_WHEELBASE-100, 0, M_REAR_WHEEL_D/2])
-        cube([M_RAIL, M_FRAME_W+M_RAIL, M_RAIL], center=false);
-    // caster arms — rail nose down to each swivel-post top plate
-    for (s=[-1,1]) bent_tube([[M_WHEELBASE+45, s*(M_FRAME_W/2-40), M_REAR_WHEEL_D/2+20],
-                              [M_WHEELBASE,    s*(M_FRAME_W/2-40), M_FRONT_CASTER_D/2+150]], 44);
-    // nose plate between the arms
-    translate([M_WHEELBASE-12, 0, M_FRONT_CASTER_D/2+165])
-        rotate([0,14,0]) rbox_full([90, M_FRAME_W-60, 18], 8);
-    // rear engine-guard hoop
-    bent_tube([[-560,-260,M_REAR_WHEEL_D/2], [M_TAIL,-260,430], [M_TAIL,260,430], [-560,260,M_REAR_WHEEL_D/2]], 34);
+    rt = M_RAIL_Z;
+    both() translate([-560, M_FRAME_W/2 - M_RAIL/2, rt]) cube([M_NOSE_X+530, M_RAIL, M_RAIL]);
+    for (x=[-500, 300, M_NOSE_X-90]) translate([x, -M_FRAME_W/2, rt]) cube([M_RAIL, M_FRAME_W, M_RAIL]);
+    translate([0,0,330]) linear_extrude(100) difference() {          // folded bumper channel
+        polygon([[-250,410],[-560,410],[M_TAIL,310],[M_TAIL,-310],[-560,-410],[-250,-410]]);
+        polygon([[-249,404],[-557,404],[M_TAIL+6,307],[M_TAIL+6,-307],[-557,-404],[-249,-404]]);
+    }
+    both() {
+        translate([-420, 300, 300]) cube([90, 108, 36]);             // bumper standoff
+        skin([[M_NOSE_X-110,262,300],[M_NOSE_X-110,262,346],[M_NOSE_X-40,318,300],[M_NOSE_X-40,318,346],
+              [M_WHEELBASE+M_CASTER_TRAIL-26, M_CASTER_TRACK/2-16, 304],[M_WHEELBASE+M_CASTER_TRAIL-26, M_CASTER_TRACK/2-16, 344],
+              [M_WHEELBASE+M_CASTER_TRAIL+22, M_CASTER_TRACK/2-22, 304],[M_WHEELBASE+M_CASTER_TRAIL+22, M_CASTER_TRACK/2-22, 344]], 5);
+        translate([M_WHEELBASE+M_CASTER_TRAIL, M_CASTER_TRACK/2, 292]) cylinder(d=64, h=64);   // swivel tube
+    }
 }
 
 // ============================================================================
-//  DECK — tapered shell + top plate + hinged discharge deflector  [red]
+//  FOOT TUB + NOSE PLATE   [red], tread   [black, in mower_dash()]
 // ============================================================================
-module mower_deck() mower_mat() {
-    dx = M_DECK_X;
-    difference() {                                                 // tapered shell…
+module mower_footdeck() mower_mat() {
+    x0 = 520; x1 = M_NOSE_X-6; f = 306;
+    difference() {
+        skin([for (x=[x0,x1], y=[-M_TUB_HW+7,M_TUB_HW-7], z=[f-2, x==x1?366:352]) [x,y,z]]);
+        skin([for (x=[x0+34,x1-10], y=[-M_TUB_HW+42,M_TUB_HW-42], z=[f+10, 420]) [x,y,z]], 10);
+    }
+    difference() {                                                   // faceted nose plate
+        translate([M_NOSE_X-14,0,0]) rotate([90,0,90]) linear_extrude(16) offset(6) offset(-6)
+            polygon([[-M_TUB_HW,M_NOSE_TOP],[M_TUB_HW,M_NOSE_TOP],[M_TUB_HW,338],[196,286],[-196,286],[-M_TUB_HW,338]]);
+        both() translate([M_NOSE_X-20, 250, 352]) rotate([0,90,0]) cylinder(d=11, h=40);
+    }
+}
+
+// ============================================================================
+//  SIDE CONSOLES (fender pods) + ENGINE SURROUND   [red]
+// ============================================================================
+module pod() {                                                       // left side; both() mirrors it
+    i = M_POD_IN; o = M_POD_OUT;
+    skin([[-390,i-42,690],[-390,i-42,540],[-370,456,600],[-370,456,540],[-210,i-42,752],[-180,470,690],   // fender
+          [40,i,650],[40,o-14,640],[-80,o,634],[-300,o-20,540],[60,i,536],[60,o,536]]);
+    skin([[40,i,648],[40,o-16,640],[410,i,632],[410,o-44,628],[470,o-6,588],[60,o,560],                  // console
+          [285,o,520],[285,i,340],[285,o-20,408],[566,o-44,412],[552,i,344],[566,i,408],[466,i,600]]);
+    skin([[-60,o+4,622],[180,o+14,600],[500,o+6,540],[556,o-28,436],[290,o+4,520],[60,o+4,560]], 6);      // raised crease
+}
+module mower_fenders() mower_mat() {
+    difference() {
+        both() pod();
+        both() translate([0, M_REAR_TRACK/2, M_REAR_WHEEL_D/2]) rotate([90,0,0])                          // tyre clearance
+            cylinder(d=M_REAR_WHEEL_D+44, h=M_REAR_WHEEL_W+30, center=true);
+    }
+}
+module mower_engine() mower_mat() {
+    difference() {                                                   // rear panel with louvres
+        skin([for (y=[-318,318]) each [[-612,y,436],[-580,y,436],[-560,y,684],[-542,y,684]]], 6);
+        both() for (k=[0:3]) translate([-660, 62, 478+k*36]) rotate([0,90,0]) hull() for (d=[0,150])
+            translate([-d*0.10, d, 0]) cylinder(d=13, h=100, $fn=24);
+    }
+    both() {                                                         // side wings: upper sheet + slanted brace
+        skin([[-556,318,684],[-566,318,590],[-420,326,712],[-250,328,740],[-250,328,680],[-430,326,610]], 4);
+        skin([[-606,322,436],[-530,330,436],[-420,330,560],[-380,330,560]], 4);
+    }
+}
+
+// ============================================================================
+//  KOHLER 7000 (vertical-shaft V-twin), transaxles, fuel tank, seat box  [black]
+// ============================================================================
+module mower_engine_detail() mower_blk() {
+    ex = -330; ez = M_RAIL_Z + M_RAIL;
+    translate([ex,0,ez]) cylinder(d=330, h=150);                     // crankcase
+    both() translate([ex-20,150,ez+96]) rotate([-90,0,0])            // finned cylinders + valve covers
+        { for (k=[0:7]) translate([0,0,k*11]) rbox([150,120,6],14); translate([0,0,84]) rbox([118,92,46],16); }
+    translate([ex,0,ez+150]) difference() {                          // blower housing + grass screen
+        hull() { rbox([420,470,70],110); translate([0,0,150]) rbox([330,370,40],100); }
+        for (r=[40:16:140]) translate([0,0,184]) difference() { cylinder(r=r+4,h=20); translate([0,0,-1]) cylinder(r=r-4,h=22); }
+    }
+    translate([ex+130,0,ez+186]) rbox_full([110,250,120],30);        // air-cleaner cover
+    translate([ex-168,0,ez+66]) rotate([90,0,0]) rbox_full([112,96,330],40);           // muffler
+    translate([ex+90,-196,ez+70]) rotate([90,0,0]) cylinder(d=76, h=88);               // spin-on oil filter
+    translate([ex+20,-190,ez+90]) rotate([14,0,0]) cylinder(d=14, h=190);              // dipstick tube
+    both() {                                                         // Hydro-Gear EZT transaxle
+        translate([-20, 262, 240]) rbox_full([260,150,150],34);
+        translate([0, 330, M_REAR_WHEEL_D/2]) rotate([-90,0,0]) cylinder(d=74, h=150);
+        translate([60, 250, 316]) cylinder(d=130, h=22);             // input pulley/fan
+    }
+}
+module mower_fueltanks() mower_blk() {                               // one 2.8 gal tank, LEFT console [SPEC cap.]
+    translate([-40, 424, 678]) hull() { rbox_full([300,160,100],32); translate([10,0,34]) rbox_full([220,128,56],26); }
+    translate([-120, 424, 726]) { cylinder(d=84,h=26); for (a=[0:30:330]) rotate([0,0,a]) translate([42,0,0]) cylinder(d=9,h=26,$fn=12); }
+}
+module mower_seatframe() mower_blk() {
+    skin([[390,-250,310],[390,250,310],[430,-250,316],[430,250,316],[372,-250,500],[372,250,500],[-10,-250,500],[-10,250,500],[-10,-250,330],[-10,250,330]]);
+    both() translate([-14, 240, 480]) rbox_full([38,30,190],8);      // seat-back hinge uprights
+}
+module mower_dash() mower_blk() {                                    // right console controls + tub tread
+    y = -(M_POD_IN+M_POD_OUT)/2 + 16;
+    translate([225,y,642]) rotate([0,3,0]) rbox([330,128,9],16);     // panel
+    translate([120,y-26,650]) { cylinder(d=44,h=7); translate([0,0,7]) cube([6,26,30],center=true); }  // key
+    translate([120,y+34,650]) { cylinder(d=20,h=14); translate([0,0,14]) cylinder(d=34,h=11); }        // choke knob
+    translate([205,y+40,648]) rotate([0,-22,0]) { cylinder(d=8,h=40); translate([0,0,40]) rbox_full([22,14,26],5); } // throttle
+    translate([258,y-14,644]) rbox_full([46,30,14],5);               // hour meter
+    translate([330,y,640]) { cylinder(d=86,h=12); translate([0,0,10]) { cylinder(d1=74,d2=60,h=34); translate([0,0,30]) rbox_full([66,18,24],7); } } // height dial
+    intersection() {                                                 // herringbone tread, clipped to the tub floor
+        translate([580, -M_TUB_HW+56, 314]) cube([540, 2*M_TUB_HW-112, 8]);
+        both() for (k=[-4:15]) translate([600+k*36, 0, 314]) rotate([0,0,38]) translate([6,0,0]) cube([420,11,8]);
+    }
+    both() for (x=[640:60:1000]) translate([x, M_TUB_HW-32, 340]) rbox([20,14,8],3);
+    translate([905, -225, 318]) rotate([0,-24,0]) { rbox([16,20,110],4); translate([10,34,104]) rotate([0,20,0]) rbox([54,92,12],8); } // deck-lift pedal
+}
+
+// ============================================================================
+//  OPERATOR SEAT   [black]
+// ============================================================================
+module mower_seat() mower_blk() {
+    sx = M_SEAT_X; w = SEAT_WIDTH; d = SEAT_DEPTH; z = M_SEAT_Z;
+    hull() {                                                         // cushion with waterfall front
+        translate([sx-20,0,z-46]) rbox_full([d-60,w-10,70],34);
+        translate([sx+d/2-60,0,z-50]) rbox_full([110,w-90,64],31);
+    }
+    for (s=[-1,1]) hull() {                                          // thigh bolsters
+        translate([sx-120, s*(w/2-52), z-12]) rbox_full([130,88,60],28);
+        translate([sx+120, s*(w/2-62), z-24]) rbox_full([110,74,50],24);
+    }
+    translate([sx+20,0,z-16]) rbox_full([250,190,26],12);            // centre insert
+    difference() {                                                   // high back, narrowing to the top
         hull() {
-            translate([dx-70, 0, M_DECK_Z+M_DECK_H/2]) rbox_full([M_DECK_D-140, M_DECK_SHELL, M_DECK_H], 20);
-            translate([dx+M_DECK_D/2-45, 0, M_DECK_Z+M_DECK_H*0.36]) rbox_full([90, M_DECK_SHELL*0.86, M_DECK_H*0.72], 20);
+            translate([sx-d/2+36, 0, z+16]) rbox_full([96,w-16,90],42);
+            translate([sx-d/2+6, 0, z+230]) rbox_full([92,w-50,120],42);
+            translate([sx-d/2-24, 0, M_HEIGHT-60]) rbox_full([80,w-150,120],38);
         }
-        hull() {                                                   // …hollowed underneath (blades live here)
-            translate([dx-70, 0, M_DECK_Z+M_DECK_H/2-16]) rbox_full([M_DECK_D-176, M_DECK_SHELL-36, M_DECK_H], 20);
-            translate([dx+M_DECK_D/2-45, 0, M_DECK_Z+M_DECK_H*0.36-16]) rbox_full([64, M_DECK_SHELL*0.86-36, M_DECK_H*0.72], 20);
+        hull() {
+            translate([sx-d/2+92, 0, z+80]) rbox_full([40,190,90],18);
+            translate([sx-d/2+36, 0, M_HEIGHT-140]) rbox_full([40,170,90],18);
         }
     }
-    // hinged discharge deflector (down position) — sets overall width to spec
-    translate([dx, M_DECK_SHELL/2-6, M_DECK_Z+M_DECK_H-14]) rotate([-35,0,0])
-        translate([0, M_CHUTE_L/2, -5]) rbox([300, M_CHUTE_L, 10], 14);
+    for (s=[-1,1]) hull() {                                          // back bolsters
+        translate([sx-d/2+76, s*(w/2-58), z+70]) rbox_full([60,84,100],28);
+        translate([sx-d/2+34, s*(w/2-92), z+330]) rbox_full([54,66,90],26);
+    }
+    translate([sx-d/2+36, 0, M_HEIGHT-92]) rbox_full([26,104,74],10);  // headrest badge pad
 }
 
-// Cutting-deck hardware: spindles, belt cover, anti-scalp rollers  [black]
-module mower_deck_details() mower_blk() {
-    dz = M_DECK_Z + M_DECK_H;  dx = M_DECK_X;
-    for (y=[-M_DECK_W*0.3, 0, M_DECK_W*0.3]) translate([dx, y, dz]) {  // spindle housings
-        cylinder(d=72, h=42);
-        translate([0,0,42]) cylinder(d=30, h=10);                      // grease cap
+// ============================================================================
+//  DECK — 11-ga fabricated shell   [red]
+// ============================================================================
+module deck_outline() offset(18) offset(-18) polygon([
+    [M_DECK_X0,-M_DECK_SHELL/2],[890,-M_DECK_SHELL/2],[930,-600],[M_DECK_X1-26,-420],[M_DECK_X1,-300],
+    [M_DECK_X1,300],[M_DECK_X1-50,480],[870,640],[770,M_DECK_SHELL/2],[470,M_DECK_SHELL/2],[360,660],[M_DECK_X0,560]]);
+module mower_deck() mower_mat() difference() {
+    translate([0,0,M_DECK_Z]) {
+        linear_extrude(M_DECK_H) deck_outline();
+        linear_extrude(12) offset(0) deck_outline();
     }
-    for (i=[-1,0,1]) {                                                  // spindle shafts + blade bolts
-        p = blade_pos(i);
-        translate([p[0], p[1], p[2]]) cylinder(d=25.4, h=dz-p[2]+2);
-        translate([p[0], p[1], p[2]-10]) cylinder(d=32, h=10, $fn=6);   // hex blade bolt
-    }
-    translate([dx-M_DECK_D*0.32, 0, dz+10])                            // belt / pulley cover
-        rbox_full([100, M_DECK_W*0.78, 26], 12);
-    for (y=[-M_DECK_W*0.34, M_DECK_W*0.34])                            // anti-scalp rollers
-        translate([dx+M_DECK_D*0.46, y, M_DECK_Z-6]) rotate([90,0,0]) cylinder(d=54,h=26,center=true);
+    translate([0,0,M_DECK_Z-1]) linear_extrude(M_DECK_H-M_DECK_T+1) offset(-M_DECK_T) deck_outline();
+    translate([560,-M_DECK_SHELL/2-20,M_DECK_Z-1]) cube([310,60,M_DECK_H-16]);          // discharge opening
 }
+module mower_deck_details() mower_blk() {
+    dz = M_DECK_Z + M_DECK_H;
+    for (i=[-1,0,1]) { p = blade_pos(i);
+        translate([p[0],p[1],dz]) { cylinder(d=150,h=8,$fn=6); cylinder(d=72,h=26); if (i==0) translate([0,0,26]) cylinder(d=128,h=18); }
+        translate([p[0],p[1],p[2]]) cylinder(d=25.4,h=dz-p[2]+2);
+        translate([p[0],p[1],p[2]-10]) cylinder(d=32,h=10,$fn=6);                       // blade bolt
+    }
+    both() translate([0,0,dz]) hull() {                                                 // belt guards (2)
+        linear_extrude(22) polygon([[455,330],[455,560],[660,566],[790,470],[790,360],[745,330]]);
+        translate([0,0,22]) linear_extrude(12) offset(-18) polygon([[455,330],[455,560],[660,566],[790,470],[790,360],[745,330]]);
+    }
+    for (p=[[1024,96],[956,560],[966,-540]]) {                                          // anti-scalp wheels
+        translate([p[0],p[1],70]) rotate([90,0,0]) cylinder(d=96,h=52,center=true);
+        both_y(p) skin([[p[0],p[1]+34,70],[p[0]-60,p[1]+34,150],[p[0]-90,p[1]+34,110]],4);
+    }
+}
+module mower_chute() mower_blk() {
+    dz = M_DECK_Z + M_DECK_H;
+    // discharge chute, operator's RIGHT, hinged at the shell edge; the tip sets overall width
+    skin([[560,-668,dz+4],[884,-668,dz+4],[470,M_CHUTE_TIP+5,138],[850,M_CHUTE_TIP+5,128]],5);
+    for (x=[640,750]) skin([[x,-694,dz+4],[x+34,-694,dz+4],[x-54,M_CHUTE_TIP+34,150],[x-14,M_CHUTE_TIP+34,150]],5);
+    translate([560,-672,dz+9]) rotate([0,90,0]) cylinder(d=24,h=322);                   // hinge
+}
+module both_y(p) { children(); translate([0,2*p[1],0]) mirror([0,1,0]) children(); }
 
 // ============================================================================
 //  BLADES — one 18" high-lift blade, modeled CENTERED AT ORIGIN so the GLB
@@ -189,173 +332,70 @@ module mower_blades_placed()                       // static preview placement
     for (i=[-1,0,1]) translate(blade_pos(i)) rotate([0,0, i*38+18])
         blade_steel() mower_blade();
 
-// ============================================================================
-//  ENGINE — rounded hood + louvres, pull start, muffler, air filter
-// ============================================================================
-module mower_engine() mower_mat() {
-    ex = -M_FRAME_L/2+200+M_ENGINE[0]/2; ez = M_REAR_WHEEL_D/2+M_RAIL;
-    translate([ex, 0, ez]) hull() {                               // tapered hood
-        translate([0,0,M_ENGINE[2]*0.30]) rbox_full([M_ENGINE[0], M_ENGINE[1], M_ENGINE[2]*0.60], 26);
-        translate([-18,0,M_ENGINE[2]*0.88]) rbox_full([M_ENGINE[0]*0.72, M_ENGINE[1]*0.72, 70], 30);
-    }
-}
-module mower_engine_detail() mower_blk() {
-    ex = -M_FRAME_L/2+200+M_ENGINE[0]/2; ez = M_REAR_WHEEL_D/2+M_RAIL;
-    // cooling louvres across the hood top
-    for (x=[-3:3]) translate([ex-18+x*36, 0, ez+M_ENGINE[2]*0.88+38])
-        rbox_full([16, M_ENGINE[1]*0.58, 14], 5);
-    // recoil pull-start housing + rope handle (rear face, low right)
-    translate([ex-M_ENGINE[0]/2-2, 130, ez+M_ENGINE[2]*0.18]) rotate([0,-90,0]) {
-        cylinder(d=110, h=16);
-        translate([0,0,10]) cylinder(d=34, h=8);
-    }
-    translate([ex-M_ENGINE[0]/2-16, 130, ez+M_ENGINE[2]*0.18+66]) rbox_full([14, 60, 24], 6);
-    // muffler + heat shield
-    translate([ex, M_ENGINE[1]/2+22, ez+M_ENGINE[2]*0.4]) rotate([90,0,0]) cylinder(d=62,h=95);
-    translate([ex, M_ENGINE[1]/2+30, ez+M_ENGINE[2]*0.4+40]) rbox([120, 90, 8], 12);
-    // air-filter canister + intake elbow (Kohler 7000 style)
-    translate([ex, 0, ez+M_ENGINE[2]+26]) rbox_full([120,150,56],22);
-    translate([ex, -70, ez+M_ENGINE[2]+8]) rotate([90,0,0]) cylinder(d=40, h=50);
-    // spin-on oil filter, low on the left flank
-    translate([ex+60, -M_ENGINE[1]/2-14, ez+70]) rotate([90,0,0]) cylinder(d=76, h=90);
-    // dipstick tube (the yellow ring handle is in the accent group)
-    translate([ex-80, -M_ENGINE[1]/2-8, ez+90]) rotate([12,0,0]) cylinder(d=14, h=170);
-}
-
-// Yellow service touch-points — the bits a Kohler owner actually grabs  [accent]
-module mower_accents() color([0.93,0.76,0.13]) {
-    ex = -M_FRAME_L/2+200+M_ENGINE[0]/2; ez = M_REAR_WHEEL_D/2+M_RAIL;
-    // dipstick ring handle atop its tube
-    translate([ex-80, -M_ENGINE[1]/2-8, ez+90]) rotate([12,0,0]) translate([0,0,170])
-        rotate([0,90,0]) rotate_extrude($fn=32) translate([16,0]) circle(d=9);
-    // oil-fill cap beside the tube
-    translate([ex-30, -M_ENGINE[1]/2+30, ez+M_ENGINE[2]*0.72]) cylinder(d=34, h=14);
-    // PTO knob on the dash (yellow pull-up knob, like the real one)
-    translate([M_WHEELBASE*0.34, 86, M_SEAT_Z+26]) { cylinder(d=26, h=16); translate([0,0,16]) cylinder(d=34, h=12); }
-}
 
 // ============================================================================
-//  BRANDING — raised lettering (geometry, so it survives STL→GLB)  [black]
+//  CASTER FORKS   [black]
 // ============================================================================
-BRAND_FONT = "Helvetica:style=Bold";
-module raised_text(t, size, h=2.2) linear_extrude(h) text(t, size=size, font=BRAND_FONT, halign="center", valign="center");
-
-module mower_branding() mower_blk() {
-    ex = -M_FRAME_L/2+200+M_ENGINE[0]/2; ez = M_REAR_WHEEL_D/2+M_RAIL;
-    // rear badge plate + GRAVELY wordmark (sits proud of the curved hood)
-    translate([ex-M_ENGINE[0]/2-8, 0, ez+M_ENGINE[2]*0.55]) rotate([0,90,0]) rbox([84, 340, 10], 10);
-    translate([ex-M_ENGINE[0]/2-8, 0, ez+M_ENGINE[2]*0.55]) rotate([90,0,-90]) raised_text("GRAVELY", 40);
-    // GRAVELY along both deck side skirts (rear full-width band of the shell)
-    for (s=[-1,1]) translate([M_DECK_X-180, s*(M_DECK_SHELL/2-0.5), M_DECK_Z+M_DECK_H*0.52])
-        rotate([0,0, s>0 ? 180 : 0]) rotate([90,0,0]) raised_text("GRAVELY", 42);
-    // ZT X 52 on the deck nose
-    translate([M_DECK_X+M_DECK_D/2+0.5, 0, M_DECK_Z+M_DECK_H*0.40]) rotate([90,0,90]) raised_text("ZT X 52", 30);
-}
-
-// ============================================================================
-//  OPERATOR STATION — contoured seat, frame, dash, tanks, foot deck
-// ============================================================================
-module mower_seat() mower_blk() {
-    sx = M_WHEELBASE*0.18;
-    // pan cushion (waterfall front) + side bolsters
-    translate([sx, 0, M_SEAT_Z-5]) rbox_full([SEAT_DEPTH, SEAT_WIDTH, 80], 30);
-    for (s=[-1,1]) translate([sx-20, s*(SEAT_WIDTH/2-48), M_SEAT_Z+26])
-        rbox_full([SEAT_DEPTH*0.78, 92, 64], 26);
-    // high back cushion + bolsters + headrest (top = spec height 1039)
-    translate([sx-SEAT_DEPTH/2+42, 0, M_SEAT_Z+238]) rotate([0,-12,0]) rbox_full([82, SEAT_WIDTH-70, 420], 30);
-    for (s=[-1,1]) translate([sx-SEAT_DEPTH/2+58, s*(SEAT_WIDTH/2-62), M_SEAT_Z+220])
-        rotate([0,-12,0]) rbox_full([72, 100, 330], 24);
-    translate([sx-SEAT_DEPTH/2-8, 0, M_SEATBACK_TOP-36]) rotate([0,-12,0]) rbox_full([72, 250, 80], 26);
-    // armrest pads on posts
-    for (s=[-1,1]) translate([sx+16, s*(SEAT_WIDTH/2+42), M_SEAT_Z+168]) {
-        rbox_full([250, 76, 42], 18);
-        translate([-70, 0, -70]) rbox_full([26, 26, 110], 8);
-    }
-}
-
-module mower_seatframe() mower_blk() {
-    bx = M_WHEELBASE*0.18 - SEAT_DEPTH/2 - 26;
-    for (y=[-SEAT_WIDTH/2+22, SEAT_WIDTH/2-22]) translate([bx, y, M_SEAT_Z]) rbox_full([38,30,300],8);
-}
-
-// Control panel by the seat: panel, throttle + choke levers, key, PTO knob
-module mower_dash() mower_blk() {
-    dxp = M_WHEELBASE*0.34;
-    translate([dxp, 0, M_SEAT_Z+12]) rbox_full([44,230,30],12);
-    for (i=[-1,1]) translate([dxp, i*38, M_SEAT_Z+30]) rotate([0,-18,0]) {   // levers
-        cylinder(d=8, h=54);
-        translate([0,0,54]) sphere(d=18);
-    }
-    translate([dxp, -86, M_SEAT_Z+28]) cylinder(d=16, h=10);                 // key switch
-    // (yellow PTO knob lives in mower_accents)
-}
-
-// Dual fuel tanks flanking the seat, with filler caps  [black]
-module mower_fueltanks() mower_blk()
-    for (y=[-(M_FRAME_W/2+42), (M_FRAME_W/2+42)]) translate([M_WHEELBASE*0.04, y, M_SEAT_Z-30]) {
-        rbox_full([190,96,150],34);
-        translate([46, 0, 78]) cylinder(d=52, h=18);
-        translate([46, 0, 96]) cylinder(d=58, h=8);
-    }
-
-// Operator foot deck / floor pan (rounded)  [red]
-module mower_footdeck() mower_mat()
-    translate([M_WHEELBASE*0.55, 0, M_REAR_WHEEL_D/2+M_RAIL-12])
-        rbox([340, M_FRAME_W+130, 16], 26);
-
-// Rear tyre fenders — curved half-arch guards over the drive wheels  [red]
-module mower_fenders() mower_mat()
-    for (y=[-(M_FRAME_W/2+M_REAR_WHEEL_W/2+30), (M_FRAME_W/2+M_REAR_WHEEL_W/2+30)])
-        translate([0, y, M_REAR_WHEEL_D/2]) rotate([90,0,0]) rotate([0,0,45])
-            rotate_extrude(angle=115) translate([M_REAR_WHEEL_D/2+18,0,0])
-                offset(4) square([M_REAR_WHEEL_W+8, 6], center=true);
-
-// Front caster forks — swivel post + fork yoke each side of the wheel  [black]
-module mower_casters() mower_blk()
-    for (y=[-(M_FRAME_W/2-40), (M_FRAME_W/2-40)]) translate([M_WHEELBASE, y, 0]) {
-        translate([0,0,M_FRONT_CASTER_D/2]) cylinder(d=24, h=140);        // swivel post
-        translate([0,0,M_FRONT_CASTER_D/2+140]) rbox_full([60,70,16],6);  // top plate
-        for (s=[-1,1]) hull() {                                           // fork yokes
-            translate([0, s*(M_FRONT_CASTER_W/2+8), M_FRONT_CASTER_D/2+130]) sphere(d=34);
-            translate([0, s*(M_FRONT_CASTER_W/2+8), M_FRONT_CASTER_D/2])   sphere(d=44);
-        }
+module mower_casters() mower_blk() both()
+    translate([M_WHEELBASE, M_CASTER_TRACK/2, 0]) {
+        r = M_FRONT_CASTER_D/2; t = M_CASTER_TRAIL; hw = M_FRONT_CASTER_W/2 + 10;
+        translate([t,0,r+146]) cylinder(d=46,h=74);                  // spindle
+        translate([t,0,r+216]) cylinder(d=58,h=6);                   // dust cap
+        skin([[t+30,-hw,r+148],[t+30,hw,r+148],[t-34,-hw,r+148],[t-34,hw,r+148]],5);
+        for (s=[-1,1]) skin([[t+30,s*hw,r+146],[t-34,s*hw,r+146],[t+6,s*hw,r+70],[18,s*hw,r-4],[-18,s*hw,r-4],[-14,s*hw,r+16]],4);
+        translate([0,0,r]) rotate([90,0,0]) cylinder(d=16,h=2*hw+22,center=true);        // axle bolt
     }
 
 module mower_rops() mower_mat() {
-    bx = M_WHEELBASE*0.18 - SEAT_DEPTH/2 - 40;
+    bx = M_SEAT_X - SEAT_DEPTH/2 - 40;
     for (y=[-M_FRAME_W/2, M_FRAME_W/2])
         translate([bx, y, M_SEAT_Z]) cube([60, 60, M_ROPS_H]);
     translate([bx, 0, M_SEAT_Z+M_ROPS_H]) cube([60, M_FRAME_W+60, 60], center=false);
 }
 
+
 // ============================================================================
-//  LAP BARS — bent tube with foam grip. angle: 0 = neutral; +fwd.
-//  The vertical section below LAP_BAR_CLAMP_HEIGHT is IDENTICAL to prototype-v1
-//  (straight Ø LAP_BAR_TUBE_OD) so the actuator clamps still land correctly.
+//  ACCENTS + LETTERING
+// ============================================================================
+module mower_accents() color([0.93,0.76,0.13]) {
+    y = -(M_POD_IN+M_POD_OUT)/2 + 16;
+    translate([172,y,648]) { cylinder(d=22,h=14); translate([0,0,14]) cylinder(d=38,h=11); }             // PTO knob
+    translate([-310,-190,M_RAIL_Z+M_RAIL+90]) rotate([14,0,0]) translate([0,0,190])                      // dipstick ring
+        rotate([0,90,0]) rotate_extrude($fn=32) translate([16,0]) circle(d=8);
+}
+BRAND_FONT = "Helvetica:style=Bold";
+module raised_text(t, size, h=2) linear_extrude(h) text(t, size=size, font=BRAND_FONT, halign="center", valign="center");
+module mower_branding() color([0.93,0.93,0.92]) {
+    translate([M_NOSE_X+1.5,0,338]) rotate([90,0,90]) raised_text("GRAVELY", 48);
+    translate([345,-(M_POD_OUT+4),553]) rotate([90,11,0]) raised_text("GRAVELY", 34, 16);
+    translate([345, (M_POD_OUT+4),553]) rotate([90,-11,180]) raised_text("GRAVELY", 34, 16);
+    translate([-573,0,640]) rotate([0,11.8,0]) rotate([90,0,-90]) raised_text("ZT X 52", 40, 4);
+}
+
+// ============================================================================
+//  LAP BARS — side=+1 left, -1 right; angle 0 = neutral, + = forward.
+//  Straight Ø LAP_BAR_TUBE_OD section from the pivot to LAP_BAR_CLAMP_HEIGHT.
 // ============================================================================
 module mower_lapbar(side=1, angle=0) mower_blk() {
-    px = M_WHEELBASE*0.18 + SEAT_DEPTH/2 - 40;     // pivot x
-    py = side*LAP_BAR_SPACING/2;
-    pz = M_SEAT_Z - 60;                            // pivot z
-    d  = LAP_BAR_TUBE_OD;
-    translate([px, py, pz]) rotate([0, -angle, 0]) {
-        cylinder(d=d, h=LAP_BAR_CLAMP_HEIGHT);                       // straight clamp section
-        bent_tube([[0,0,LAP_BAR_CLAMP_HEIGHT],                       // inward + forward bends
-                   [0,-side*62,LAP_BAR_CLAMP_HEIGHT+78],
-                   [140,-side*62,LAP_BAR_CLAMP_HEIGHT+112]], d);
-        hull() {                                                     // foam grip
-            translate([48,-side*62,LAP_BAR_CLAMP_HEIGHT+90])  sphere(d=d+16);
-            translate([140,-side*62,LAP_BAR_CLAMP_HEIGHT+112]) sphere(d=d+16);
-        }
+    y = LAP_BAR_SPACING/2; c = LAP_BAR_CLAMP_HEIGHT; d = LAP_BAR_TUBE_OD;
+    translate([M_LAP_X, side*y, M_LAP_PIVOT_Z]) rotate([0, angle, 0]) {
+        cylinder(d=d, h=c);
+        bent_tube([[0,0,c],[0,-side*(y-321),c+25],[0,-side*(y-180),c+101],[0,-side*(y-24),c+118]], d);     // [FIG]
+        bent_tube([[0,-side*(y-170),c+102],[0,-side*(y-24),c+118]], d+9);                                  // grip
+        skin([[-18,0,-34],[18,0,-34],[-16,0,96],[16,0,96]], 9);                                            // control arm
+        translate([0,0,0]) rotate([90,0,0]) cylinder(d=30,h=44,center=true);                               // pivot boss
     }
 }
-// returns the world position of a lap-bar clamp point (for placing actuators)
-function lapbar_clamp_pos(side) = [
-    M_WHEELBASE*0.18 + SEAT_DEPTH/2 - 40,
-    side*LAP_BAR_SPACING/2,
-    (M_SEAT_Z - 60) + LAP_BAR_CLAMP_HEIGHT*0.75
-];
 
+// ---- actuator linkage (shared with sim/linkage.py) ---------------------------
+// The clamp radius up the bar and the rail-top anchor are chosen so the PA-14P sits at
+// mid-stroke in neutral. Pins must stay inside ACT_RETRACTED_L .. + ACT_STROKE.
+ACT_CLAMP_R = 80;                                       // [EST] clamp pin above the lap-bar pivot
+ACT_ANCHOR_Z = M_RAIL_Z + M_RAIL + 40;                  // rail_anchor clevis pin height
+ACT_NEUTRAL_L = ACT_RETRACTED_L + ACT_STROKE/2;
+function lapbar_clamp_pos(side) = [M_LAP_X, side*LAP_BAR_SPACING/2, M_LAP_PIVOT_Z + ACT_CLAMP_R];
+function actuator_anchor(side) = let (c = lapbar_clamp_pos(side), dz = c[2]-ACT_ANCHOR_Z, dy = LAP_BAR_SPACING/2 - M_FRAME_W/2)
+    [c[0] - sqrt(max(0, pow(ACT_NEUTRAL_L,2) - dz*dz - dy*dy)), side*M_FRAME_W/2, ACT_ANCHOR_Z];
 
 // ============================================================================
 //  ATTACHMENTS (Phase 3 — additive; see docs/DESIGN-LOG.md + docs/ATTACHMENTS.md)
@@ -373,21 +413,63 @@ BAG_X1 = -1150;           // rack rear extreme
 module mower_bagger_frame() mower_mat() {                     // red rack + dump pivot
     for (y=[-200,200]) {
         bent_tube([[-560, y, M_REAR_WHEEL_D/2+20], [BAG_X0, y, 440], [BAG_X1+40, y, 440]], 36);
-        bent_tube([[BAG_X1+60, y, 440], [BAG_X1+150, y, M_REAR_WHEEL_D/2+10]], 30);  // rear struts
+        bent_tube([[BAG_X1+60, y, 432], [M_TAIL-6, y, 352]], 30);                      // struts down to the bumper
     }
     translate([BAG_X1+40, 0, 440]) rotate([90,0,0]) cylinder(d=40, h=460, center=true); // dump torque tube
     translate([BAG_X0-10, 0, 440]) rotate([90,0,0]) cylinder(d=34, h=430, center=true); // front cross
+    // twin drop plates off the front cross tube carry the dump actuator's lower pin
+    for (s=[-1,1]) translate([DUMP_A[0], s*27, (DUMP_A[2]+440)/2]) cube([36, 5, 440-DUMP_A[2]+36], center=true);
+    translate(DUMP_A) rotate([90,0,0]) cylinder(d=6.35, h=70, center=true);
 }
-module mower_bagger_bins() attach_blk() {   // Gravely Power Bagger pattern, done properly
+// Dump actuator, in the gap between the bins. Lengths are the PA-14 8" stroke class:
+// retracted pin-to-pin = stroke + 139.95, extended = 2 x stroke + 139.95 (docs in cart/research).
+DUMP_A = [-710, 0, 285];                                                // lower pin, on the rack
+DUMP_T = [-927, 0, 560];                                                // upper pin, on the bins, at rest
+DUMP_STROKE = 203.2;  DUMP_DEG = 52;
+function dump_pin(a) = let (r = DUMP_T - BAG_PIVOT) BAG_PIVOT + [r[0]*cos(a)-r[2]*sin(a), 0, r[0]*sin(a)+r[2]*cos(a)];
+function dump_len(a) = norm(dump_pin(a) - DUMP_A);
+assert(dump_len(0) >= DUMP_STROKE+139.95 && dump_len(DUMP_DEG) <= 2*DUMP_STROKE+139.95, "dump actuator cannot reach");
+module at_dump_act() translate(DUMP_A) rotate([0, atan2(DUMP_T[0]-DUMP_A[0], DUMP_T[2]-DUMP_A[2]), 0]) children();
+module mower_dump_act_body() attach_gray() at_dump_act() difference() {
+    union() { translate([0,0,12]) cylinder(d=40, h=290); cylinder(d=20, h=20); rotate([90,0,0]) cylinder(d=22, h=16, center=true); }
+    rotate([90,0,0]) cylinder(d=6.6, h=30, center=true);
+    translate([0,0,90]) cylinder(d=20.6, h=300);                        // rod bore
+}
+module mower_dump_act_rod() attach_gray() at_dump_act() difference() {
+    union() { translate([0,0,96]) cylinder(d=20, h=dump_len(0)-96-6); translate([0,0,dump_len(0)]) rotate([90,0,0]) cylinder(d=22, h=14, center=true); }
+    translate([0,0,dump_len(0)]) rotate([90,0,0]) cylinder(d=6.6, h=30, center=true);
+}
+// The joint face is square to the arc the bins swing through, so the two halves part
+// in a straight pull with no scraping. CHUTE_N = that direction at the joint.
+BAG_PIVOT = [BAG_X1+40, 0, 440];
+CHUTE_J = [-640, 195, 984];                                             // joint centre
+CHUTE_N = let (r = CHUTE_J - BAG_PIVOT, v = [-r[2], 0, r[0]]) v/norm(v);
+module at_chute() translate(CHUTE_J) rotate([0, atan2(CHUTE_N[0], CHUTE_N[2]), 0]) children();   // local +Z = CHUTE_N
+module mower_bagger_chute() attach_blk() {      // stays on the machine
     // deck-driven blower volute at the discharge corner (the kit belts it off the deck)
-    translate([430, 770, 230]) {
+    translate([430, 790, 230]) {
         rotate([0,90,0]) cylinder(d=200, h=95, center=true);            // volute case
         translate([0, -10, 90]) rotate([14,0,0]) cylinder(d=110, h=150); // tangential outlet
     }
-    // duct: volute -> over the right fender -> rear plenum
-    bent_tube([[430, 760, 380], [120, 620, 720], [-420, 380, 960], [-800, 60, 1000]], 105);
+    // duct: volute -> over the right fender -> up to the magnetic joint
+    bent_tube([[430, 756, 460], [150, 640, 770], [-330, 330, 830], CHUTE_J-150*CHUTE_N, CHUTE_J-62*CHUTE_N], 100);
+}
+module mower_chute_collar() attach_gray() at_chute() {                  // sliding half: hold ring + sleeve
+    difference() {
+        union() {
+            translate([0,0,-8]) rbox([140,140,8],14);
+            translate([0,0,-64]) cylinder(d=111, h=60);
+            for (x=[-1,1], y=[-1,1]) translate([x*54,y*54,-24]) cylinder(d=31, h=18);
+        }
+        translate([0,0,-70]) cylinder(d=100.5, h=80);
+    }
+}
+module mower_bagger_bins() attach_blk() {   // Gravely Power Bagger pattern: everything here tips together
+    at_chute() { rbox([140,140,8],14); cylinder(d=100, h=60); }         // strike ring + stub
+    bent_tube([CHUTE_J+56*CHUTE_N, [-712, 182, 1032], [-850, 60, 1010]], 100);
     // inlet plenum between the bins, one short outlet down into each lid
     translate([-880, 0, 990]) rbox_full([190, 280, 130], 34);
+    translate(DUMP_T) rotate([90,0,0]) cylinder(d=6.35, h=140, center=true);   // actuator pin across the two bins
     for (yy=[-1,1]) translate([-895, yy*118, 930]) rotate([yy*-24,0,0]) cylinder(d=95, h=85);
     // twin HOPPER bins: tapered bodies, domed lids, handles, rear vent louvres
     for (yy=[-180,180]) translate([(BAG_X0+BAG_X1)/2, yy, 700]) {
@@ -395,19 +477,16 @@ module mower_bagger_bins() attach_blk() {   // Gravely Power Bagger pattern, don
             translate([0,0,-195]) rbox_full([320, 250, 90], 30);        // narrow base (sits on the rack)
             translate([10,0,80])  rbox_full([400, 330, 200], 36);       // full-width body
         }
-        translate([6, 0, 215]) rotate([0,-5,0]) rbox_full([400, 330, 70], 40);  // domed lid
-        translate([-150, 0, 258]) rotate([90,0,0]) cylinder(d=22, h=150, center=true); // lid handle
+        translate([6, 0, 215]) rotate([0,-5,0]) rbox_full([400, 330, 70], 34);  // domed lid
+        translate([-120, 0, 236]) rotate([90,0,0]) cylinder(d=22, h=150, center=true); // lid handle
         for (k=[-1,0,1]) translate([202, k*82, -60]) rbox([10, 52, 110], 4);    // vent louvres
     }
-    // dump actuator: rack anchor up to the bin cross-arm (tips bins over the torque tube)
-    translate([BAG_X0-30, -250, 330]) rotate([0,-42,0]) cylinder(d=40, h=310);
-    translate([BAG_X1+40, -250, 452]) rotate([90,0,0]) cylinder(d=26, h=60, center=true);  // arm boss
 }
 
 // ---- blower + trimmer boom (front-left, rotates for edging passes) ---------
 BOOM_BASE = [0, 0, 0];  // computed inline
 module mower_boom() attach_gray() {
-    bx = M_WHEELBASE-70; by = -(M_FRAME_W/2-40); bz = M_FRONT_CASTER_D/2+150;
+    bx = M_WHEELBASE+M_CASTER_TRAIL; by = -(M_CASTER_TRACK/2); bz = M_FRONT_CASTER_D/2+150;
     translate([bx, by, bz]) {
         cylinder(d=46, h=230);                                 // swivel post
         translate([0,0,230]) cylinder(d=72, h=36);             // slew ring
@@ -435,9 +514,10 @@ module mower_boom() attach_gray() {
 SPR_AXLE_X = -1780;
 module mower_sprayer_frame() attach_blk() {   // FIMCO 30-gal tow — proper trailer
     // drawbar with clevis hitch plate + pin at the mower's guard hoop
-    bent_tube([[-660, 0, 300], [-1250, 0, 300]], 38);
-    translate([-690, 0, 300]) rbox_full([70, 70, 26], 8);                 // hitch plate
-    translate([-676, 0, 268]) cylinder(d=14, h=72);                       // clevis pin
+    bent_tube([[M_TAIL-20, 0, 228], [-1010, 0, 228], [-1250, 0, 300]], 38);
+    translate([M_TAIL-6, 0, 305]) cube([10, 80, 180], center=true);            // drop hitch: keeps the drawbar under the dump actuator
+    translate([M_TAIL-32, 0, 228]) rbox_full([70, 70, 26], 8);                 // hitch plate
+    translate([M_TAIL-18, 0, 192]) cylinder(d=14, h=72);                       // clevis pin
     for (y=[-1,1]) bent_tube([[-1250, 0, 300], [SPR_AXLE_X, y*300, 320]], 34);  // A-frame
     for (y=[-330,330]) translate([SPR_AXLE_X, y, 165]) {                  // treaded trailer wheels
         rotate([90,0,0]) tire(330, 100, lugs=14);
@@ -467,26 +547,27 @@ module mower_sprayer_tank() attach_tank() {   // FIMCO yellow poly tank, molded 
 
 // ---- TPMS valve-cap sensors on all four wheels  [accent] --------------------
 module mower_tpms_accent() color([0.93,0.76,0.13]) mower_tpms();
-module mower_tpms() {
-    for (y=[-(M_FRAME_W/2+M_REAR_WHEEL_W/2+30), (M_FRAME_W/2+M_REAR_WHEEL_W/2+30)])
-        translate([72, y>0?y+82:y-82, M_REAR_WHEEL_D/2+72]) rotate([90,0,0]) cylinder(d=15, h=20, center=true);
-    for (y=[-(M_FRAME_W/2-40), (M_FRAME_W/2-40)])
-        translate([M_WHEELBASE+34, y>0?y+58:y-58, M_FRONT_CASTER_D/2+34]) rotate([90,0,0]) cylinder(d=13, h=16, center=true);
+module mower_tpms() both() {
+    translate([96, M_REAR_TRACK/2+M_REAR_WHEEL_W*0.36, M_REAR_WHEEL_D/2+78]) rotate([90,0,0]) cylinder(d=15, h=26, center=true);
+    translate([M_WHEELBASE+36, M_CASTER_TRACK/2+M_FRONT_CASTER_W*0.36, M_FRONT_CASTER_D/2+36]) rotate([90,0,0]) cylinder(d=13, h=20, center=true);
 }
 
 ENV_L_ATT = (M_WHEELBASE + M_FRONT_CASTER_D/2) - (SPR_AXLE_X - 420);
 echo(str("WITH ATTACHMENTS  L≈", ENV_L_ATT, " (bagger rack to ", BAG_X1,
          "; sprayer axle at ", SPR_AXLE_X, ") — attachments extend the base machine"));
 
-module mower_attachments() {
-    mower_bagger_frame();
+module mower_attachments() handed() {
+    mower_bagger_frame(); mower_dump_act_body(); mower_dump_act_rod();
+    mower_bagger_chute();
+    mower_chute_collar();
     mower_bagger_bins();
     mower_boom();
     mower_sprayer_frame();
     mower_sprayer_tank();
 }
 
-module mower(lap_angle=0) {
+module mower(lap_angle=0, chute=true) {
+    if (chute) mower_chute();
     mower_frame();
     mower_rims();
     mower_footdeck();
@@ -511,7 +592,7 @@ module mower(lap_angle=0) {
 
 // full working rig: machine + retrofit-era accents + every attachment
 module mower_full(lap_angle=0) {
-    mower(lap_angle);
+    mower(lap_angle, chute=false);              // the blower replaces the side-discharge chute
     mower_attachments();
 }
 

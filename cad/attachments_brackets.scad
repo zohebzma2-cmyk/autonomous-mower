@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // ============================================================================
-//  PHASE-3 ATTACHMENT MOUNTING HARDWARE — printable brackets (7 parts)
+//  PHASE-3 ATTACHMENT MOUNTING HARDWARE — printable brackets
 //  Same rules as the original kit: every part fits the 150 mm bed (gated by
 //  export_stl.sh), prints in ASA/PETG, and ships brim-baked via bake_brims.sh.
 //  Placement context in mower.scad (mower_attachments); policy/interlocks in
@@ -87,6 +87,40 @@ module PRINT_duct_adapter() proxy() {
     }
 }
 
+// ---- 5b) magnetic chute coupling — lets go BEFORE the bins tip --------------
+// Hold ring (blower side): four Ø25 x 20 permanent-electromagnets, the "power to release"
+// kind: no power = held, a coil pulse = let go. Springs in the mid-side pockets then push
+// the joint open. Strike ring (bin side): four Ø25 x 3 steel discs + a cone that self-centres
+// on the way back down. A reed switch in one mid-side slot sees the magnet opposite it, and
+// software/companion/attachments.py will not raise the bins until it reads open.
+// [DESIGN] not built or pull-tested yet: verify hold with the blower at full flow.
+CHUTE_FLANGE = 140; CHUTE_MAG_XY = 54; CHUTE_MAG_D = 25; CHUTE_MAG_H = 20;
+module _chute_corners() for (x=[-1,1], y=[-1,1]) translate([x*CHUTE_MAG_XY, y*CHUTE_MAG_XY, 0]) children();
+module _chute_sides(n=[0:3]) for (i=n) rotate([0,0,i*90]) translate([CHUTE_FLANGE/2-8.5, 0, 0]) children();
+module PRINT_chute_ring_hold() proxy() difference() {      // z=0 is the mating face, printed face-down
+    union() {
+        linear_extrude(8) rrect([CHUTE_FLANGE, CHUTE_FLANGE], 14);
+        _chute_corners() cylinder(d=CHUTE_MAG_D+6, h=CHUTE_MAG_H+4);
+        cylinder(d=DUCT_HOSE_ID+8, h=44);                          // hose spigot
+        translate([0,0,40]) cylinder(d=DUCT_HOSE_ID+11, h=4);      // clamp lip
+    }
+    translate([0,0,-EPS]) cylinder(d=DUCT_HOSE_ID, h=60);
+    translate([0,0,-EPS]) cylinder(d1=DUCT_HOSE_ID+7, d2=DUCT_HOSE_ID, h=7);         // female cone
+    _chute_corners() { translate([0,0,-EPS]) cylinder(d=CHUTE_MAG_D+0.4, h=CHUTE_MAG_H); cylinder(d=M4_CLEAR, h=60); }
+    _chute_sides([0:2]) translate([0,0,-EPS]) cylinder(d=9, h=6);                    // release springs
+    _chute_sides([3]) translate([0,0,5]) cube([6,22,20], center=true);               // reed switch
+}
+module PRINT_chute_ring_strike() proxy() difference() {    // z=0 is the back, mating face up at z=8
+    union() {
+        linear_extrude(8) rrect([CHUTE_FLANGE, CHUTE_FLANGE], 14);
+        translate([0,0,8-EPS]) cylinder(d1=DUCT_HOSE_ID+6.2, d2=DUCT_HOSE_ID+1.2, h=5);  // male cone
+    }
+    translate([0,0,-EPS]) cylinder(d1=DUCT_HOSE_ID, d2=DUCT_HOSE_ID-3, h=14);
+    _chute_corners() { translate([0,0,5]) cylinder(d=CHUTE_MAG_D+0.6, h=4); translate([0,0,-EPS]) cylinder(d=M4_CLEAR, h=10); }
+    _chute_sides([3]) translate([0,0,4]) cylinder(d=6.2, h=5);                        // reed magnet
+    _chute_sides([0,2]) for (t=[-14,14]) translate([0,t,-EPS]) cylinder(d=M4_CLEAR, h=10);  // plenum bolts
+}
+
 // ---- 6) dump clevis — anchors the bagger dump actuator (print 2) -----------
 module PRINT_dump_clevis() proxy() difference() {
     union() {
@@ -136,6 +170,8 @@ if (is_undef(PREVIEW_OFF)) {
     translate([-160, -60, 0]) PRINT_trimmer_motor_plate();
     translate([   0, -80, 0]) PRINT_duct_adapter();
     translate([ 160, -60, 0]) PRINT_dump_clevis();
+    translate([-160,-240, 0]) PRINT_chute_ring_hold();
+    translate([ 170,-240, 0]) PRINT_chute_ring_strike();
     translate([ 160,  30, 0]) PRINT_tpms_cradle();
     translate([   0,-220, 0]) PRINT_sprayer_ctrl_mount();
 }
