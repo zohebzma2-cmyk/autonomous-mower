@@ -1,7 +1,7 @@
 # Print Guide — every part, brim-ready
 
 Printer: **FlashForge Adventurer 3** (150×150×150 mm) · Slicer: **FlashPrint 5**
-All 40 parts fit the bed (see `cad/stl/MANIFEST.csv`). Two ways to get a brim on every part:
+All 42 parts fit the bed (see `cad/stl/MANIFEST.csv`). Two ways to get a brim on every part:
 
 - **Easiest — use the brim-baked STLs in `cad/stl/brim/`.** Each already has a one-layer brim welded on. Print these with **slicer brim OFF** (don't double up). Peel the brim off after printing.
 - **Or — print the plain STLs in `cad/stl/` and enable FlashPrint's brim:** Expert mode → *Additions* → **Brim** on, width = the value in the table below, **Raft off**.

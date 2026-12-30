@@ -4,7 +4,7 @@
     ./export_groups.sh /tmp/groups
     blender -b -P render_blender.py -- /tmp/groups OUT_DIR SHOT [--draft] [--frames A:B] [--res 1920x1080]
 
-SHOTS  stills: hero rear side top exploded rig      films: orbit explode dump
+SHOTS  stills: hero rear side front top exploded rig      films: orbit explode dump
 The dump film follows software/companion/attachments.py: sprayer off, chute lets go, THEN bins rise.
 Nothing is modelled here. Geometry comes only from the .scad files; this file adds materials + light.
 """
@@ -225,7 +225,7 @@ def main():
 
     if not film:
         cams = {"hero": (-40, 17, 8.3, (.33, 0, .62), 80), "bare": (-38, 20, 6.6, ctr, 78), "rear": (-142, 20, 8.3, (.33, 0, .62), 80),
-                "side": (-90, 11, 8.2, (.33, 0, .62), 80), "top": (-90, 89.9, 7.6, (.33, 0, .3), 78),
+                "side": (-90, 11, 8.2, (.33, 0, .62), 80), "front": (-8, 12, 8.3, (.33, 0, .62), 80), "top": (-90, 89.9, 7.6, (.33, 0, .3), 78),
                 "exploded": (-40, 15, 10.4, (.33, 0, .98), 80), "rig": (-52, 22, 10.2, (-.35, 0, .45), 80)}
         az, el, dist, tg, lens = cams[SHOT]
         if SHOT == "exploded":

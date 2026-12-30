@@ -9,7 +9,7 @@
 > **Most open-source mowers convert a toy robot-mower. This retrofits a 615 lb commercial gas zero-turn.**
 
 ![Orbit of the full assembly — every retrofit subsystem placed on the Gravely ZT X 52](cad/renders/hero-orbit.gif)
-*Parametric CAD, spec-matched to the full published envelope (1968 × 1610 × 1039 mm · deck 1321 mm · tyres 508/279 mm) — [still renders](gallery.html) · [carrier PCB](hardware/pcb/)*
+*Parametric CAD, built to the published envelope (1968 × 1610 × 1039 mm · deck 1321 mm · tyres 508/279 mm) — [stills and films](cad/renders/blender) · [simulation](sim/) · [part renders](gallery.html) · [carrier PCB](hardware/pcb/)*
 
 Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **RTK GPS + LiDAR + cameras + on-device AI** — weatherproofed to live outdoors, and **reproducible on any ZTR** by re-measuring a handful of dimensions.
 
@@ -26,7 +26,7 @@ Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **R
 > 📓 **How it evolved:** [`docs/DESIGN-LOG.md`](docs/DESIGN-LOG.md) — every iteration, every wrong turn, constraints A–Z.
 > **What's next:** [`docs/ROADMAP-75.md`](docs/ROADMAP-75.md) — 75 planned upgrades.
 > **Ordering:** [`cart/ORDER.md`](cart/ORDER.md) + machine-readable [`cart/ORDER-SHEET.csv`](cart/ORDER-SHEET.csv).
-> **Building:** [`docs/MEASURE.md`](docs/MEASURE.md) (the 10-minute caliper session — do this first) · [`docs/PRINT-QUEUE.md`](docs/PRINT-QUEUE.md) (40 parts, grams + hours) · [`docs/TOOLS.md`](docs/TOOLS.md) · [`docs/SUBSTITUTIONS.md`](docs/SUBSTITUTIONS.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+> **Building:** [`docs/MEASURE.md`](docs/MEASURE.md) (the 10-minute caliper session — do this first) · [`docs/PRINT-QUEUE.md`](docs/PRINT-QUEUE.md) (42 parts, grams + hours) · [`docs/TOOLS.md`](docs/TOOLS.md) · [`docs/SUBSTITUTIONS.md`](docs/SUBSTITUTIONS.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 >
 > 🌐 **Interactive writeup:** [zohebalvi.com/projects/autonomous-mower](https://zohebalvi.com/projects/autonomous-mower.html) — 3D model, live control-UI demo, architecture, and the full parts list with order links.
 
@@ -50,6 +50,10 @@ Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **R
 ---
 
 ## The machine — down to the millimetre
+
+The envelope and tyres are the published figures. The frame, wheelbase and casters are measured off a sister
+machine's parts-manual drawing, and those drawings add up to about 1860 mm long, not 1968. Tape your own
+machine first: [`docs/MEASURE.md`](docs/MEASURE.md).
 
 | | Gravely ZT X 52 (Kohler 915256) |
 |---|---|
@@ -77,7 +81,7 @@ autonomous-mower/
 │   ├── WIRING.md            ← power distribution, kill-chain, per-module pinouts
 │   ├── PRINT_GUIDE.md       ← per-part orientation, brim, supports, plate batching
 │   └── wiring-diagram.svg
-├── cad/                     ← parametric OpenSCAD — 40 print-ready parts
+├── cad/                     ← parametric OpenSCAD — 42 print-ready parts
 │   ├── params.scad          ← ★ MASTER PARAMETERS — edit SECTION 1 to fit any ZTR
 │   ├── assembly.scad        ← whole machine; SHOW=all|body|black|retro for multi-material export
 │   ├── mower.scad           ← parametric mower mock (context)

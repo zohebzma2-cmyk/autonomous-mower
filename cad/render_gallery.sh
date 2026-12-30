@@ -24,6 +24,7 @@ render assembly_side  90,0,0    assembly.scad
 render assembly_rear  90,0,270  assembly.scad
 render assembly_top   0,0,0     assembly.scad
 render mower_mock     55,0,205  mower.scad
+render mower_underside 125,0,25 mower.scad
 # dual-antenna RTK upgrade (crossbar + two antennas on the mast)
 echo "render assembly_dual_rtk"
 openscad -o renders/assembly_dual_rtk.png --imgsize=$SIZE --colorscheme=$SCHEME \
