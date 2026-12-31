@@ -129,8 +129,8 @@ Dims are real STL bounding boxes from `cad/stl/MANIFEST.csv`.
 | Part | Mounts | Dims (mm) | Notes |
 |---|---|---|---|
 | `PRINT_boom_base_plate` | slew-ring turntable → frame nose | 110 × 110 × 8 | Ø62 slew bore, 4× M5 bolt circle, M6 frame slots |
-| `PRINT_blower_cradle_top` | blower volute → Ø40 boom tube | 86 × 50 × 16 | two-piece saddle clamp, M4 ears |
-| `PRINT_blower_cradle_bottom` | (lower half + band seat) | 86 × 69 × 16 | carries the blower strap |
+| `PRINT_blower_cradle_top` | blower volute → Ø40 boom tube | 86 × 24.2 × 16 | two-piece saddle clamp, M4 ears |
+| `PRINT_blower_cradle_bottom` | (lower half + band seat) | 86 × 43.2 × 16 | carries the blower strap |
 | `PRINT_trimmer_motor_plate` | trimmer motor → boom tip | 92 × 92 × 8 | Ø26 shaft bore, slotted M4 motor bolts, tube U-seat |
 | `PRINT_duct_adapter` | deck discharge → Ø100 bagger hose | 136 × 112 × 64 | rect flange → round collar transition + clamp lip |
 | `PRINT_chute_ring_hold` | sliding duct collar, magnet side | 140 × 140 × 44 | 4× Ø25 × 20 power-to-release magnets, spring seats, reed switch |

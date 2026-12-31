@@ -33,11 +33,9 @@ module _cradle_half(half) {
             linear_extrude(16) rrect([58, 50], 5);
             for (s=[-1,1]) translate([s*(29+7), 0, 0]) linear_extrude(16) rrect([14, 50], 3);
         }
-        translate([0, 0, -EPS]) linear_extrude(16+2*EPS)
-            intersection() {
-                circle(d=tube_d);
-                translate([-40, (half=="top" ? 0 : -50)]) square([80, 50]);
-            }
+        translate([0, 0, -EPS]) cylinder(d=tube_d, h=16+2*EPS);
+        // keep this half's side only, less 0.8 mm so the bolts can pinch the tube
+        translate([-60, half=="top" ? -60 + 0.8 : -0.8, -EPS]) cube([120, 60, 16+2*EPS]);
         for (s=[-1,1]) translate([s*(29+7), 0, 8]) rotate([90,0,0])
             cylinder(d=M4_CLEAR, h=60, center=true);
     }
@@ -54,7 +52,7 @@ module PRINT_blower_cradle_bottom() proxy() _cradle_half("bottom");
 module PRINT_trimmer_motor_plate() proxy() difference() {
     linear_extrude(8) rrect([92, 92], 8);
     translate([0,0,-EPS]) cylinder(d=26, h=8+2*EPS);                 // shaft bore
-    for (a=[0:90:270]) rotate([0,0,a]) translate([33,0,0])           // motor bolt slots
+    for (a=[45:90:315]) rotate([0,0,a]) translate([33,0,0])          // motor bolt slots, clear of the U-seat
         hull() for (dr=[-3,3]) translate([dr,0,-EPS]) cylinder(d=M4_CLEAR, h=8+2*EPS);
     translate([0, 46+ -8, -EPS]) linear_extrude(8+2*EPS)             // boom-tube U-seat
         intersection() { circle(d=BOOM_TUBE_OD+SLOP); translate([-25,0]) square([50,30]); }

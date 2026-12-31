@@ -23,8 +23,8 @@ PRINT_relay_box,stl/PRINT_relay_box.stl,76.0,56.0,45.0,YES
 PRINT_relay_lid,stl/PRINT_relay_lid.stl,76.0,56.0,6.0,YES
 PRINT_throttle_servo_bracket,stl/PRINT_throttle_servo_bracket.stl,56.9,44.0,42.0,YES
 PRINT_badge,stl/PRINT_badge.stl,114.0,34.0,4.0,YES
-PRINT_blower_cradle_bottom,stl/PRINT_blower_cradle_bottom.stl,86.0,69.0,16.0,YES
-PRINT_blower_cradle_top,stl/PRINT_blower_cradle_top.stl,86.0,50.0,16.0,YES
+PRINT_blower_cradle_bottom,stl/PRINT_blower_cradle_bottom.stl,86.0,43.2,16.0,YES
+PRINT_blower_cradle_top,stl/PRINT_blower_cradle_top.stl,86.0,24.2,16.0,YES
 PRINT_boom_base_plate,stl/PRINT_boom_base_plate.stl,110.0,110.0,8.0,YES
 PRINT_chute_ring_hold,stl/PRINT_chute_ring_hold.stl,140.0,140.0,44.0,YES
 PRINT_chute_ring_strike,stl/PRINT_chute_ring_strike.stl,140.0,140.0,13.0,YES

@@ -39,11 +39,15 @@ SIMPY="${SIM_PY:-$PY}"                  # python with trimesh + manifold3d (see 
 if "$SIMPY" -c "import trimesh, manifold3d" 2>/dev/null; then
   echo "== retrofit clears the machine (solid intersections)"
   "$SIMPY" ../scripts/clearance_check.py
+  echo "== the parts go together (boards, bolts, mating halves)"
+  "$SIMPY" ../scripts/fit_check.py
 else
-  echo "== SKIPPED clearance check: set SIM_PY to a python with trimesh + manifold3d"
+  echo "== SKIPPED clearance + fit checks: set SIM_PY to a python with trimesh + manifold3d"
 fi
 echo "== every printed STL is one piece"
 $PY ../scripts/stl_one_piece.py
+echo "== quote sheet, quantities and drawings match the STLs"
+$PY ../scripts/fabrication_check.py
 if [ "$FULL" = 1 ]; then
   echo "== renders fresh vs CAD (--full)"
   ./render_gallery.sh >/dev/null 2>&1

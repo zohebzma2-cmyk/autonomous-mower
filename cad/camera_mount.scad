@@ -31,6 +31,10 @@ PH         = CAM_W + 2*WALL;    // faceplate height (Y)
 WINDOW     = 14;                // square lens window opening (Pi Cam 3 lens ~ 12.4mm)
 RIBBON_W   = 16;                // ribbon-cable exit slot width (bottom of pocket)
 
+CAM_TAP    = 1.7;               // M2 screw self-tapping into the plate
+LENS_Y     = CAM_W/2 - CAM_LENS_EDGE;                      // ribbon edge down: lens sits below centre
+HOLES_Y    = CAM_W/2 - CAM_HOLE_EDGE - CAM_HOLE_DY/2;      // and the screw rows above it
+
 // ---- Sun hood + drip lip ---------------------------------------------------
 HOOD_LEN   = 16;                // how far the hood projects forward (+Z)
 HOOD_T     = 2.5;               // hood / fin wall thickness
@@ -42,6 +46,8 @@ HINGE_OD   = 18;                // knuckle disc diameter
 HT         = 6;                 // each knuckle disc thickness
 SERR_N     = 48;                // serration teeth count -> 15 deg mesh detents
 SERR_D     = 0.7;              // serration tooth height (shallow radial teeth)
+KNUCKLE_X  = 7;                 // cradle knuckle back face from centre
+EAR_X      = KNUCKLE_X + 2*HT + SERR_D + 0.1;   // base ear back face: teeth bottom out just short of the disc
 SERR_ID    = M4_CLEAR + 3;      // inner dia of the serration ring (clears the bolt)
 ARM        = 26;                // pivot-to-faceplate-centre distance (sets tilt axis)
 
@@ -50,7 +56,8 @@ FOOT_W     = 44;                // flat foot width  (X)
 FOOT_L     = 50;                // flat foot length (Z, fore-aft)
 FOOT_T     = 5;                 // flat foot thickness (Y)
 FOOT_Y     = -30;              // foot top plane below the pivot
-SLOT_LEN   = 12;                // M4 mounting-slot travel
+SLOT_LEN   = 6;                 // M4 mounting-slot travel
+SLOT_Z     = 16;                // slot centre fore/aft of the post, so a bolt head clears it
 
 // ============================================================================
 //  SHARED:  serrated face-spline knuckle
@@ -64,8 +71,8 @@ module serration_ring(od, id, n, depth) {
             union() {
                 for (i = [0 : 2 : n-1]) rotate([0, 0, i*a])
                     polygon([[0, 0],
-                             [od/2*cos(-a/2), od/2*sin(-a/2)],
-                             [od/2*cos( a/2), od/2*sin( a/2)]]);
+                             [od/2*cos(-0.45*a), od/2*sin(-0.45*a)],     // 90 % of the pitch: room to mesh
+                             [od/2*cos( 0.45*a), od/2*sin( 0.45*a)]]);
             }
             circle(d = id);
         }
@@ -105,7 +112,7 @@ module hood() {
 // instead of crossing the lens.
 module drip_lip() {
     lw = WINDOW + 4;
-    translate([-lw/2, -(WINDOW/2 + 2) - LIP_T, FACE_T - EPS]) cube([lw, LIP_T, LIP_LEN]);
+    translate([-lw/2, LENS_Y - (WINDOW/2 + 2) - LIP_T, FACE_T - EPS]) cube([lw, LIP_T, LIP_LEN]);
 }
 
 // The faceplate, built centred at the origin (front face toward +Z).
@@ -125,23 +132,26 @@ module cradle_faceplate() {
             drip_lip();
         }
         // lens window (through plate + pocket)
-        translate([0, 0, -CAM_H - EPS])
+        translate([0, LENS_Y, -CAM_H - EPS])
             linear_extrude(CAM_H + FACE_T + 2*EPS) square(WINDOW, center = true);
-        // 4 camera mount holes (M2.5 self-tap into the plate)
-        translate([0, 0, -EPS])
+        // 4 camera mount holes (M2 self-tap, from behind)
+        translate([0, HOLES_Y, -EPS])
             hole_grid(CAM_HOLE_DX, CAM_HOLE_DY)
-                cylinder(d = CAM_HOLE_D, h = FACE_T + 2*EPS);
+                cylinder(d = CAM_TAP, h = FACE_T + 2*EPS);
         // ribbon-cable exit slot through the bottom shroud wall
         translate([0, -PH/2, -CAM_H/2])
             cube([RIBBON_W, 4*WALL, CAM_H], center = true);
     }
 }
 
+// M4 tilt-bolt path right across the hinge.
+module pivot_bore() rotate([0, 90, 0]) cylinder(d = M4_CLEAR + 0.1, h = 60, center = true);
+
 // Web tying the tilt knuckles up to the bottom of the faceplate.
 module cradle_neck() {
     hull() {
         translate([-13, -4, 0]) cube([26, 8, FACE_T]);                 // across the knuckles
-        translate([-13, ARM - PH/2, 0]) cube([26, 8, FACE_T]);         // faceplate bottom edge
+        translate([-13, ARM - PH/2, 0]) cube([26, 4, FACE_T]);         // faceplate bottom edge
     }
 }
 
@@ -149,9 +159,12 @@ module camera_cradle() {
     proxy() {
         translate([0, ARM, 0]) cradle_faceplate();
         // tilt knuckles, serrated faces pointing outward to meet the base ears
-        translate([ 7, 0, 0]) rotate([0,  90, 0]) hinge_disc();   // right, serr toward +X
-        translate([-7, 0, 0]) rotate([0, -90, 0]) hinge_disc();   // left,  serr toward -X
-        cradle_neck();
+        translate([ KNUCKLE_X, 0, 0]) rotate([0,  90, 0]) rotate(360/SERR_N) hinge_disc();   // right, serr toward +X, teeth half a pitch round
+        translate([-KNUCKLE_X, 0, 0]) rotate([0, -90, 0]) rotate(360/SERR_N) hinge_disc();   // left,  serr toward -X
+        difference() {
+            cradle_neck();
+            pivot_bore();                  // the neck used to fill the tilt-bolt hole
+        }
     }
 }
 
@@ -162,9 +175,15 @@ module camera_cradle() {
 // Yoke connecting the two base ears and carrying the load down to the mount.
 module base_post() {
     ph = 10;   // post thickness in Z
-    hull() {
-        translate([-19.3, -4, -ph/2]) cube([38.6, 8, ph]);                // across the ears
-        translate([-FOOT_W/2 + 4, FOOT_Y, -ph/2]) cube([FOOT_W - 8, 10, ph]); // down to the foot
+    difference() {
+        hull() {
+            translate([-EAR_X, -4, -ph/2]) cube([2*EAR_X, 8, ph]);                // across the ears
+            translate([-FOOT_W/2 + 4, FOOT_Y, -ph/2]) cube([FOOT_W - 8, 10, ph]); // down to the foot
+        }
+        // the cradle's knuckles swing between the ears (the post used to be solid there)
+        rotate([0, 90, 0]) cylinder(r = HINGE_OD/2 + 1, h = 2*(EAR_X - HT) + 0.1, center = true);
+        translate([-(EAR_X - HT) - 0.05, 0, -ph]) cube([2*(EAR_X - HT) + 0.1, HINGE_OD, 2*ph]);
+        pivot_bore();
     }
 }
 
@@ -176,13 +195,13 @@ module slot_y(d, len, th) {
     }
 }
 
-// Flat foot: bolts down to a flat deck/plate via two fore-aft M4 slots.
+// Flat foot: bolts down to a flat deck/plate via four fore-aft M4 slots.
 module flat_foot() {
     translate([0, FOOT_Y - FOOT_T, 0])
         difference() {
             translate([-FOOT_W/2, 0, -FOOT_L/2]) cube([FOOT_W, FOOT_T, FOOT_L]);
-            for (s = [-1, 1])
-                translate([s*FOOT_W*0.28, -EPS, 0]) slot_y(M4_CLEAR, SLOT_LEN, FOOT_T + 2*EPS);
+            for (s = [-1, 1], z = [-1, 1])
+                translate([s*FOOT_W*0.28, -EPS, z*SLOT_Z]) slot_y(M4_CLEAR, SLOT_LEN, FOOT_T + 2*EPS);
         }
 }
 
@@ -215,8 +234,8 @@ module tube_saddle() {
 module camera_base() {
     proxy() {
         // mating tilt ears, serrated faces pointing inward toward the cradle knuckles
-        translate([ 19.3, 0, 0]) rotate([0, -90, 0]) hinge_disc();   // right, serr toward -X
-        translate([-19.3, 0, 0]) rotate([0,  90, 0]) hinge_disc();   // left,  serr toward +X
+        translate([ EAR_X, 0, 0]) rotate([0, -90, 0]) hinge_disc();   // right, serr toward -X
+        translate([-EAR_X, 0, 0]) rotate([0,  90, 0]) hinge_disc();   // left,  serr toward +X
         base_post();
         if (TUBE_MOUNT) tube_saddle(); else flat_foot();
     }

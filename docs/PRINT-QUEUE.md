@@ -9,12 +9,12 @@ factor) — **the slicer's number wins**. Print the brim-baked files in
 
 | Part | Qty | Bounding box (mm) | ~grams | ~hours |
 |---|---|---|---|---|
-| equipment_plate | 1 | 140.0 × 140.0 × 38.0 | 60 g | 3.3 h |
+| equipment_plate | 1 | 140.0 × 140.0 × 38.0 | 58 g | 3.2 h |
 | upper_shelf | 1 | 124.0 × 124.0 × 10.0 | 42 g | 2.3 h |
-| box_foot | 1 | 40.0 × 40.0 × 26.0 | 8 g | 0.4 h |
-| relay_box | 1 | 76.0 × 56.0 × 45.0 | 29 g | 1.6 h |
+| box_foot | 4 | 40.0 × 40.0 × 26.0 | 32 g | 1.8 h |
+| relay_box | 1 | 76.0 × 56.0 × 45.0 | 34 g | 1.9 h |
 | relay_lid | 1 | 76.0 × 56.0 × 6.0 | 9 g | 0.5 h |
-| estop_pedestal_a | 1 | 92.8 × 83.1 × 139.1 | 142 g | 7.9 h |
+| estop_pedestal_a | 1 | 92.8 × 83.1 × 139.1 | 140 g | 7.8 h |
 | estop_pedestal_b | 1 | 92.8 × 50.0 × 30.4 | 50 g | 2.8 h |
 | estop_face | 1 | 58.0 × 58.0 × 4.0 | 7 g | 0.4 h |
 | badge | 1 | 114.0 × 34.0 × 4.0 | 8 g | 0.5 h |
@@ -23,10 +23,10 @@ factor) — **the slicer's number wins**. Print the brim-baked files in
 
 | Part | Qty | Bounding box (mm) | ~grams | ~hours |
 |---|---|---|---|---|
-| lapbar_yoke_bottom | 1 | 46.2 × 66.0 × 24.0 | 23 g | 1.3 h |
-| lapbar_yoke_top | 1 | 19.9 × 66.0 × 24.0 | 17 g | 0.9 h |
-| rail_anchor_bottom | 1 | 86.7 × 45.4 × 60.0 | 57 g | 3.2 h |
-| rail_anchor_top | 1 | 117.6 × 93.1 × 60.0 | 134 g | 7.4 h |
+| lapbar_yoke_bottom | 2 | 46.2 × 66.0 × 24.0 | 46 g | 2.6 h |
+| lapbar_yoke_top | 2 | 19.9 × 66.0 × 24.0 | 33 g | 1.9 h |
+| rail_anchor_bottom | 2 | 86.7 × 45.4 × 60.0 | 114 g | 6.3 h |
+| rail_anchor_top | 2 | 117.6 × 93.1 × 60.0 | 268 g | 14.9 h |
 | throttle_servo_bracket | 1 | 56.9 × 44.0 × 42.0 | 15 g | 0.9 h |
 
 ## Weekend 3 — sensors (masts + mounts)
@@ -41,7 +41,7 @@ factor) — **the slicer's number wins**. Print the brim-baked files in
 | lidar_mast_lower | 1 | 82.0 × 82.0 × 112.0 | 72 g | 4.0 h |
 | lidar_mast_upper | 1 | 82.0 × 82.0 × 112.0 | 72 g | 4.0 h |
 | lidar_top_plate | 1 | 123.7 × 123.7 × 14.0 | 49 g | 2.7 h |
-| camera_base | 1 | 44.0 × 44.0 × 50.0 | 17 g | 0.9 h |
+| camera_base | 1 | 44.0 × 44.0 × 50.0 | 14 g | 0.8 h |
 | camera_cradle | 1 | 31.0 × 50.0 × 30.5 | 7 g | 0.4 h |
 
 ## Phase 3 — attachment hardware (print when the attachments land)
@@ -49,8 +49,8 @@ factor) — **the slicer's number wins**. Print the brim-baked files in
 | Part | Qty | Bounding box (mm) | ~grams | ~hours |
 |---|---|---|---|---|
 | boom_base_plate | 1 | 110.0 × 110.0 × 8.0 | 47 g | 2.6 h |
-| blower_cradle_top | 1 | 86.0 × 50.0 × 16.0 | 39 g | 2.1 h |
-| blower_cradle_bottom | 1 | 86.0 × 69.0 × 16.0 | 47 g | 2.6 h |
+| blower_cradle_top | 1 | 86.0 × 24.2 × 16.0 | 15 g | 0.9 h |
+| blower_cradle_bottom | 1 | 86.0 × 43.2 × 16.0 | 24 g | 1.4 h |
 | chute_ring_hold | 1 | 140.0 × 140.0 × 44.0 | 98 g | 5.4 h |
 | chute_ring_strike | 1 | 140.0 × 140.0 × 13.0 | 62 g | 3.5 h |
 | trimmer_motor_plate | 1 | 92.0 × 92.0 × 8.0 | 40 g | 2.2 h |
@@ -77,4 +77,4 @@ factor) — **the slicer's number wins**. Print the brim-baked files in
 | baseline_tee | 1 | 36.0 × 64.0 × 62.0 | 75 g | 4.2 h |
 | baseline_ant_plate | 2 | 96.0 × 96.0 × 36.0 | 78 g | 4.3 h |
 
-**Totals: ≈ 1959 g (~2.0 kg spool budget) · ≈ 109 printer-hours** (mostly unattended; batch small parts per plate).
+**Totals: ≈ 2165 g (~2.2 kg spool budget) · ≈ 120 printer-hours** (mostly unattended; batch small parts per plate).

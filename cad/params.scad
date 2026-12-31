@@ -92,6 +92,7 @@ FC_HOLE_D = 3.2;                         // M3 clearance
 // --- ArduSimple simpleRTK2B (Arduino-Uno footprint) — EXACT from PCB drawing ---
 RTK_L = 68.58; RTK_W = 53.34; RTK_H = 12; // official PCB drawing (was rounded 69x53)
 RTK_HOLE_D = 3.2;                         // 3x M3 on Arduino-Uno pattern; SMA + 2x microUSB on short edges
+RTK_HOLES = [[13.97, 2.54], [15.24, 50.8], [66.04, 35.56]];   // from the board corner, seen from above; read off vendor/simplertk2b.stl
 
 // --- GNSS antenna: u-blox ANN-MB-00 (the BOM antenna) — EXACT from datasheet UBX-18049862 R05, Fig. 1 ---
 // 82.0 x 60.0 x 22.5 mm body; mounts by magnet OR 2x M4 through two Ø4.5 ear holes 68.0 apart on the
@@ -121,7 +122,8 @@ LIDAR_DIA = 96.74; LIDAR_HOLE_N = 4;   // legacy aliases (plate sized to the lon
 
 // --- Pi Camera Module 3 — EXACT from official mech drawing ---
 CAM_L = 25; CAM_W = 24; CAM_H = 11.5;   // standard Z=11.5 (wide=12.4); lens barrel Ø5.75 std / 6.95 wide
-CAM_HOLE_DX = 21; CAM_HOLE_DY = 14.5; CAM_HOLE_D = 2.2;  // vert pitch 14.5 (the "12.5" is optical half-width)
+CAM_HOLE_DX = 21; CAM_HOLE_DY = 12.5; CAM_HOLE_D = 2.2;  // rows 2.0 and 14.5 from the edge OPPOSITE the ribbon: pitch 12.5
+CAM_HOLE_EDGE = 2.0; CAM_LENS_EDGE = 14.4;                 // first hole row and lens centre from that same edge (official drawing)
 
 // --- Raspberry Pi Touch Display 2, 7" (SC1635) — outline + active area from the product listing
 //     (189.32 x 120.24; active 154.56 x 86.94); 15 mm depth from raspberrypi.com docs ---

@@ -8,6 +8,8 @@ trimesh>=4.0
 fast-simplification>=0.1.7
 pygltflib>=1.16
 pillow>=10.0
+cadquery>=2.4              # STEP export (cad/stl_to_step.py)
+pymupdf>=1.24              # drawing PDFs (cad/export_drawings.py)
 # docs site
 mkdocs-material>=9.5
 mkdocs<2                   # 2.0 drops plugins/hooks (docs/_hooks/repo_links.py)

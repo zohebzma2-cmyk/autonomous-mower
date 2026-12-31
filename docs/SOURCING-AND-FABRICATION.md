@@ -67,13 +67,13 @@ Run `cad/vendor/fetch_vendor_cad.sh` to download the verified free files into `c
 
 ## 3. Machining the brackets in metal
 
-The 24 brackets are designed as 3D prints (ASA/PETG). To make them in **6061 aluminum** (or 304/316 stainless), split them by geometry:
+The 24 core brackets are designed as 3D prints (ASA/PETG). To have some made in **6061 aluminum**, use the quote
+sheet [`cad/FABRICATION.md`](../cad/FABRICATION.md): sizes, quantities, which holes to tap, and which parts are better printed.
 
-### 3a. Which part → which process (from `cad/stl/MANIFEST.csv`)
-- **Flat / thin plates → laser-cut sheet (+ bend)** — deliver **DXF**: `estop_face` (4 mm), `relay_lid` (6 mm), `badge` (4 mm), `upper_shelf` (10 mm), `lidar_top_plate` (14 mm), `gps_top_plate` (24 mm).
-- **3D geometry (pockets, bosses, contours) → CNC milled** — deliver **STEP**: the clamps (`gps_clamp_a/b`, `rail_anchor_*`, `lapbar_yoke_*`), masts (`lidar_mast_*`), `estop_pedestal_a/b`, `camera_base/cradle`, `relay_box`, `throttle_servo_bracket`, `box_foot`, `equipment_plate`.
-
-Flat DXFs for the sheet-metal parts are exported to `cad/dxf/` by `cad/export_dxf.sh`.
+### 3a. Everything is CNC milled from a STEP
+None of the parts is a plain flat plate. Six look flat but have posts, lips, recesses or raised letters, so a laser-cut
+outline makes the wrong part. An earlier version of this page offered DXF outlines for them; those are gone.
+`cad/stl_to_step.py` makes the STEP files and `cad/export_drawings.py` the drawings.
 
 ### 3b. Instant-quote suppliers (US, verified)
 | Supplier | Processes | Files | Materials | Best for |
@@ -89,7 +89,8 @@ Flat DXFs for the sheet-metal parts are exported to `cad/dxf/` by `cad/export_dx
 
 *None publish a hard per-part minimum (effectively no MOQ). Ponoko's ~$50/part is the one published single-part floor. OSH Cut has no anodize. Protolabs Network / RapidDirect sheet-aluminum skews to 5052/5754 — confirm 6061 sheet if required (5052 actually bends better).*
 
-**Recommended prototype plan:** flat brackets as **DXF at OSH Cut** (nested, cheap, 1–2 day US) + 3D mounts as **STEP at SendCutSend or Protolabs**. Or run the whole 24-part mixed order through **SendCutSend / eMachineShop** (both do flat + CNC, US, no min). Scale past ~100 pcs → re-quote at PCBWay/RapidDirect for volume.
+**Recommended plan:** print everything first and fit it to the mower. Then quote only the parts worth having in metal
+(the steering brackets, mast clamps and e-stop pedestal) as **STEP at SendCutSend, Protolabs or Xometry**.
 
 ### 3c. What a shop needs to quote a CNC part
 1. **STEP (.step/.stp)** — the universal solid CAD format (exact surfaces/holes). IGES / Parasolid / native also fine. Instant platforms price + DFM-check from STEP alone.
@@ -98,14 +99,15 @@ Flat DXFs for the sheet-metal parts are exported to `cad/dxf/` by `cad/export_dx
 4. **Tolerances:** default is **±0.005 in (±0.127 mm)** / ISO 2768-m. Leave general dims there for the cheapest/fastest parts; only tighten the few that matter (bearing bores, mating faces) — tighter = pricier + slower.
 
 ### 3d. STL → machinable — the important gotcha
-**STL is wrong for CNC.** It's a triangle *mesh* — no true curves, no dimensions, no tolerances; a circle becomes a polygon. Converting STL→STEP just wraps the faceted blob; CAM can't cleanly machine it. To get a real solid:
-- **OpenSCAD cannot export STEP natively** (only STL/OFF/AMF/3MF in 3D; **DXF/SVG in 2D**). So:
-  - **Flat parts →** export **DXF** straight from OpenSCAD (`projection()`) — done in `cad/export_dxf.sh`. Sheet-metal shops take DXF directly.
-  - **3D parts →** re-model the load-bearing features natively in **FreeCAD** or **CadQuery** (using the OpenSCAD dims as reference) and export **STEP**. FreeCAD's mesh→solid works but is faceted/imprecise — re-modeling parametrically is strongly preferred.
+**STL is wrong for CNC.** It's a triangle *mesh* — no true curves, no dimensions, no tolerances; a circle becomes a polygon. A plain STL→STEP conversion just wraps the triangles. What this repo does about it:
+- **OpenSCAD cannot export STEP natively** (only meshes in 3D, DXF/SVG in 2D). `cad/stl_to_step.py` sews the mesh into
+  one closed solid, merges the triangles back into whole flat faces, and checks the result against the STL. Flats are then
+  true planes; round holes stay many-sided.
+- For a production part, re-model it in **FreeCAD** or **CadQuery** from the OpenSCAD dimensions to get true cylinders.
 
 ---
 
 ## 4. Our fabrication package (what we send a supplier)
-For each part: **STEP** (CNC) or **DXF** (sheet) + a **dimensioned drawing PDF** (material 6061-T6, finish, qty, threads, critical dims, ISO 2768-m general tolerance). Aluminum brackets should be **anodized** (type II) or bead-blasted for outdoor corrosion resistance; stainless where fasteners thread directly into the part.
+For each part: a **STEP** + a **dimensioned drawing PDF** (material 6061-T6, finish, qty, threads, critical dims, ISO 2768-m general tolerance). Aluminum brackets should be **anodized** (type II) or bead-blasted for outdoor corrosion resistance; stainless where fasteners thread directly into the part.
 
 *Sources verified July 2026. Vendor prices/lead times are typical ranges, not guarantees. GrabCAD community files were not byte-verified (login-gated) — confirm in-browser.*

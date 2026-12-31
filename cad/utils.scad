@@ -11,7 +11,8 @@ inf = 1000;
 // ---- Rounded primitives ----------------------------------------------------
 module rrect(size, r) {           // 2D rounded rectangle, centered
     w = size[0]; h = size[1];
-    offset(r) offset(-r) square([w, h], center = true);
+    q = min(r, min(w, h)/2 - 0.005);   // at r = half the width the inner offset is empty and the shape vanishes
+    offset(q) offset(-q) square([w, h], center = true);
 }
 module rbox(size, r) {            // 3D rounded box (vertical edges), centered XY
     w = size[0]; h = size[1]; d = size[2];

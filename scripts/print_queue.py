@@ -40,7 +40,8 @@ GROUPS = [
     ("Upgrade — dual-antenna RTK heading (moving baseline)",
      ["baseline_tee", "baseline_ant_plate"]),
 ]
-QTY = {"dump_clevis": 2, "display_brace": 2, "baseline_ant_plate": 2}
+QTY = {"box_foot": 4, "lapbar_yoke_bottom": 2, "lapbar_yoke_top": 2, "rail_anchor_bottom": 2, "rail_anchor_top": 2,
+       "dump_clevis": 2, "display_brace": 2, "baseline_ant_plate": 2}
 
 def stl_volume_mm3(path):
     with open(path, "rb") as f:

@@ -18,29 +18,37 @@ POST_D = 8;
 // generic standoff-post with heat-set pilot top, M3
 module post(h) standoff(h=h, d=POST_D, pilot=HEATSET_M3_D, pilot_l=4.5);
 
+// Board centres on the equipment plate. Each board must miss the other boards and the four shelf posts.
+PI_C = [0, -19]; BUCK_C = [33.5, 31.5];
+function clear_of_posts(c, l, w) = min([for (x=[-1,1], y=[-1,1])
+    norm([max(abs(x*55 - c[0]) - l/2, 0), max(abs(y*55 - c[1]) - w/2, 0)])]) > POST_D/2;
+assert(clear_of_posts(PI_C, PI5_L, PI5_W), "Pi 5 sits on a shelf post");
+assert(clear_of_posts(BUCK_C, BUCK_L, BUCK_W), "buck converter sits on a shelf post");
+assert(BUCK_C[1] - BUCK_W/2 > PI_C[1] + PI5_W/2 + 2 && BUCK_C[0] > BUCK_L/2, "boards overlap on the equipment plate");
+assert(SHELF_Z > 8 + BUCK_H, "buck converter hits the upper shelf");
+
 // ---- LOWER DECK: equipment plate -------------------------------------------
 module equipment_plate() {
     difference() {
         union() {
             // base plate
             linear_extrude(PLATE_T) rrect(PLATE, 6);
-            // Pi5 standoffs — cluster CENTERED so bosses stay on the plate.
-            // (holes span PI5_HOLE_DX x PI5_HOLE_DY about this point)
-            translate([-30, -32, PLATE_T])
+            // Pi5 standoffs. The holes sit PI5_HOLE_INSET from one short edge, so the board is not centred on them.
+            translate([PI_C[0] - PI5_L/2 + PI5_HOLE_INSET + PI5_HOLE_DX/2, PI_C[1], PLATE_T])
                 hole_grid(PI5_HOLE_DX, PI5_HOLE_DY) post(PI5_STANDOFF);
             // 4 tall posts carrying the upper shelf (corners of a 110x110 sq)
             for (x=[-1,1], y=[-1,1]) translate([x*55, y*55, PLATE_T]) post(SHELF_Z);
-            // buck-converter standoffs (2 stacked on the right, fully inside)
-            for (i=[0,1]) translate([36, -28+i*56, PLATE_T])
+            // buck-converter standoffs, side by side behind the Pi
+            for (x=[-1,1]) translate([x*BUCK_C[0], BUCK_C[1], PLATE_T])
                 hole_grid(BUCK_L-2*BUCK_HOLE_INSET, BUCK_W-2*BUCK_HOLE_INSET)
                     post(8);
         }
         // 4 corner mount holes to the COTS box floor
         for (x=[-1,1], y=[-1,1]) translate([x*(PLATE[0]/2-8), y*(PLATE[1]/2-8), -EPS])
             cylinder(d=M4_CLEAR, h=PLATE_T+2*EPS);
-        // cable routing slots
-        for (i=[-1,0,1]) translate([i*30, 0, -EPS])
-            linear_extrude(PLATE_T+2*EPS) rrect([8, 40], 4);
+        // cable routing slots, clear of the boards
+        for (c=[[-24,-59],[24,-59],[0,60]]) translate([c[0], c[1], -EPS])
+            linear_extrude(PLATE_T+2*EPS) rrect([40, 8], 4);
     }
 }
 
@@ -53,7 +61,7 @@ module upper_shelf() {
             translate([0, 30, PLATE_T]) hole_grid(FC_HOLE_DX, FC_HOLE_DY)
                 post(6);
             // RTK standoffs (front)
-            translate([0, -30, PLATE_T]) hole_grid(RTK_L-10, RTK_W-10) post(6);
+            translate([-RTK_L/2, -30 - RTK_W/2, PLATE_T]) for (h=RTK_HOLES) translate(h) post(6);
         }
         // holes that drop onto the 4 tall posts (M3 clearance + counterbore)
         for (x=[-1,1], y=[-1,1]) translate([x*55, y*55, 0])

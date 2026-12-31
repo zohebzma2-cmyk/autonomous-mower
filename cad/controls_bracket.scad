@@ -70,7 +70,7 @@ module estop_post() {
     hull() {
         translate([0, 0, z0])           linear_extrude(2) rrect([44, 34], 5);
         translate([0, dy, z0+POST_H]) rotate([POST_LEAN,0,0])
-            linear_extrude(2) rrect([ESTOP_FACE[0], 16], 5);
+            translate([0, 0, 1]) linear_extrude(2) rrect([ESTOP_FACE[0] - 3, 16], 5);   // ends inside the pad
     }
     // top mounting pad (perpendicular to the slap axis) with M4 tap holes
     difference() {
@@ -78,7 +78,7 @@ module estop_post() {
             translate([0,0,-EPS]) linear_extrude(6) rrect(ESTOP_FACE, 6);
         translate([0, dy, z0+POST_H]) rotate([POST_LEAN,0,0])
             hole_grid(ESTOP_FACE_HOLES, ESTOP_FACE_HOLES)
-                translate([0,0,-EPS]) cylinder(d=M4_TAP, h=20);
+                translate([0,0,-1]) cylinder(d=M4_TAP, h=20);   // start below the pad: a shared face left slivers
     }
 }
 
@@ -109,40 +109,34 @@ BOX_SDX = BOX_EXT[0]-11;                  // lid/boss screw spacing X
 BOX_SDY = BOX_EXT[1]-11;                  // lid/boss screw spacing Y
 
 module relay_box() {
+    boss_h = BOX_H - 3 - CLEAR_FIT;      // the lid's 3 mm spigot drops in above the bosses
     difference() {
         union() {
-            // outer shell
-            linear_extrude(BOX_H) rrect(BOX_EXT, 4);
-            // internal corner bosses for the lid screws
-            hole_grid(BOX_SDX, BOX_SDY) cylinder(d=8, h=BOX_H);
-            // relay locating collar (open-top, holds the relay base)
-            translate([-12,0,ENC_FLOOR]) difference() {
+            // shell: outside, less the cavity and the gasket groove in the rim
+            difference() {
+                linear_extrude(BOX_H) rrect(BOX_EXT, 4);
+                translate([0,0,ENC_FLOOR]) linear_extrude(BOX_H) rrect(BOX_IN, 3);
+                translate([0,0,BOX_H-GASKET_GROOVE_D])
+                    linear_extrude(GASKET_GROOVE_D+EPS)
+                        gasket_groove(BOX_EXT[0]-ENC_WALL, BOX_EXT[1]-ENC_WALL);
+            }
+            // everything inside is added AFTER the cavity is cut (it used to be cut away with it)
+            hole_grid(BOX_SDX, BOX_SDY) cylinder(d=8, h=boss_h);       // lid-screw bosses
+            translate([-12,0,ENC_FLOOR-EPS]) difference() {            // relay locating collar
                 linear_extrude(8) rrect([RELAY[0]+4, RELAY[1]+4], 2);
                 translate([0,0,-EPS])
-                    linear_extrude(8+2*EPS) rrect([RELAY[0]+CLEAR_FIT, RELAY[1]+CLEAR_FIT], 1);
+                    linear_extrude(8+2*EPS) rrect([RELAY[0]+CLEAR_FIT, RELAY[1]+CLEAR_FIT], 0.4);
             }
-            // two spade-terminal-block pads
-            for (y=[-1,1]) translate([24, y*14, ENC_FLOOR]) cylinder(d=8, h=6);
+            for (y=[-1,1]) translate([24, y*14, ENC_FLOOR-EPS]) cylinder(d=8, h=6);   // terminal-block pads
         }
-        // main cavity
-        translate([0,0,ENC_FLOOR]) linear_extrude(BOX_H) rrect(BOX_IN, 3);
-        // gasket groove cut into the top rim
-        translate([0,0,BOX_H-GASKET_GROOVE_D])
-            linear_extrude(GASKET_GROOVE_D+EPS)
-                gasket_groove(BOX_EXT[0]-ENC_WALL, BOX_EXT[1]-ENC_WALL);
-        // re-cut cavity through the bosses' inner faces is not needed; tap them:
+        // M3 taps: lid screws, terminal blocks
         hole_grid(BOX_SDX, BOX_SDY)
             translate([0,0,ENC_FLOOR]) cylinder(d=M3_TAP, h=BOX_H);
-        // terminal-block screw taps
-        for (y=[-1,1]) translate([24, y*14, ENC_FLOOR+1])
-            cylinder(d=M3_TAP, h=6);
-        // two cable glands — constrained to the front (-Y) wall ONLY
-        intersection() {
-            translate([0,-BOX_EXT[1]/2, BOX_H*0.45])
-                cube([BOX_EXT[0]+EPS, 2*ENC_WALL+4, BOX_H], center=true);
-            for (x=[-1,1]) translate([x*16, 0, BOX_H*0.45])
-                rotate([90,0,0]) cable_gland_hole(CABLE_GLAND_D);
-        }
+        for (y=[-1,1]) translate([24, y*14, ENC_FLOOR])
+            cylinder(d=M3_TAP, h=7);
+        // two cable glands, through the front (-Y) wall ONLY
+        for (x=[-1,1]) translate([x*16, -BOX_IN[1]/2+1, BOX_H*0.45])
+            rotate([90,0,0]) cylinder(d=CABLE_GLAND_D, h=ENC_WALL+2);
     }
 }
 

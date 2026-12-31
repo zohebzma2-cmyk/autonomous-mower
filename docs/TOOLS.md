@@ -32,7 +32,7 @@ the ones people actually end up buying.
 
 ## What you do NOT need
 - No welding (everything clamps or bolts to the frame)
-- No machining for the prototype (printed brackets first; the DXF/STEP package in
+- No machining for the prototype (printed brackets first; the STEP package in
   `docs/SOURCING-AND-FABRICATION.md` is for the aluminium upgrade later)
 - No engine work beyond the dipstick (the retrofit touches throttle, choke lever,
   key circuit, and PTO wire — all external)

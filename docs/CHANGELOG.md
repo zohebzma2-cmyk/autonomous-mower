@@ -19,6 +19,21 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
   and `lapbar_yoke_bottom` had its clevis tips cut off by the pin hole. All four are redesigned for the
   measured rail. Two flight-controller posts on `upper_shelf` hung off the plate edge. **Do not use
   earlier prints or DXFs of these.** `scripts/stl_one_piece.py` now fails on any part in pieces
+- **Fabrication package rebuilt.** The July DXFs were laser outlines of six parts that are not flat (posts, lips,
+  recesses), and the GPS plate's still showed the old 60 mm size. Every part is now a checked STEP solid with a
+  three-view drawing. Removed: the DXFs and `export_dxf.sh`. `scripts/fabrication_check.py` fails when the sheet,
+  quantities or drawings fall behind the STLs
+- **Nine printed parts redesigned because they could not be assembled.** Reprint any older copy:
+  - `relay_box`: the cavity cut removed everything inside it. The lid-screw posts, relay collar and terminal pads now exist
+  - `equipment_plate`: the Pi 5 landed on a shelf post and overlapped a buck converter. Boards moved, cable slots relocated
+  - `upper_shelf`: the GPS board's posts now follow its real three-hole pattern (it had a plain rectangle)
+  - `camera_cradle`, `camera_base`: the hinge space was solid, its bolt hole half filled, and its teeth clashed at every
+    step. The camera's screw rows are 12.5 mm apart and off centre in the official drawing (the model had 14.5, centred)
+  - `blower_cradle_top`, `_bottom`: each half was a full block, so they could not close on the tube
+  - `trimmer_motor_plate`: one motor slot broke into the tube seat. `estop_pedestal_a`: loose slivers in the mesh
+  - `scripts/fit_check.py` puts the boards, bolts, tube and mating parts in place and fails if they do not fit.
+    The previous parts fail it
+- **Print queue quantities fixed:** two of each steering bracket and four box feet (it said one)
 - **Clearances checked as solids** (`scripts/clearance_check.py`, 274 pairs). It moved the touchscreen off the
   brain-box lid, where the grips hit it at full reverse, and the dump rack out of the engine shroud
 - **Dumping:** refused with the sprayer hitched; the chute releases itself on magnets and must confirm
