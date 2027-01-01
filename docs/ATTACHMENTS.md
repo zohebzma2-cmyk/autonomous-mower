@@ -34,12 +34,14 @@ External valve-stem RF/BLE sensors on all four tyres (the cheap motorcycle/ATV k
 USB receiver on the Pi. Low pressure changes ride height → un-levels the deck → wavy cut,
 and increases steering scrub, long before a flat is visible.
 
-- Nominals: rear 12 psi, front 20 psi — **set to your sidewall/manual spec** in
-  `attachments.TIRE_NOMINAL_PSI`.
-- Warn beyond ±25% of nominal; warnings stream in telemetry (`tire_warnings`) and show in
+- Range: rear 9 to 11 psi, front 38 to 46 psi, from the operator's manual (`attachments.TIRE_RANGE_PSI`).
+- Warn outside that range, with a little slack for gauge error; warnings stream in telemetry (`tire_warnings`) and show in
   the UI service strip. Advisory, not a movement block.
 
 ## 3 · Power bagger (dump-from-seat → dump-from-anywhere)
+
+**Gravely's limits** (bagger manual 09688000B), enforced in software: no slope over **10°** with the bagger on (15°
+without), **never tow with the bagger installed**, and the front counterweight must be fitted whenever it is.
 
 Twin rear bins on a rack, blower duct off the deck discharge — the Gravely Power Bagger /
 Exmark UltraVac pattern — with the manual dump lever replaced by an **electric actuator on
@@ -83,6 +85,10 @@ along the geofence line, blower aimed at the driveway for the cleanup lap.
 
 ## 5 · FIMCO 30-gal tow sprayer (speed-perfect application)
 
+**Gravely's hitch limits:** trailer 300 lb (136 kg), tongue 29 lb (13 kg), 10° slope. A full 30-gal FIMCO is listed at
+about 320 lb, so fill it to **about 90 % at most** (the software refuses the hitch above that). Weigh yours. The
+bagger has to come off first.
+
 The 12 V FIMCO pump wires into a PWM relay driven by the companion. This is where RTK
 speed control pays off directly:
 
@@ -114,7 +120,7 @@ planner (`missions.plan_coverage_turns`, tested) never pivots:
   onto the next row. Reversing straight keeps both patches rolling — the heading change
   happens across three gentle segments instead of one violent twist.
 - Rows are inset by the turn radius (a **headland**) so every turn stays inside the
-  geofence; `r = 1.2 m` default — the gentlest arc the ZT-2200 hydros hold accurately.
+  geofence; `r = 1.2 m` default — the gentlest arc the EZT hydros hold accurately.
 
 The result on the map: teardrop row-ends instead of black semicircles of dead turf.
 

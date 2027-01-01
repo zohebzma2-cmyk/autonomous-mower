@@ -7,6 +7,7 @@ parameter file. Geometry is read from the CAD, so the two cannot drift apart.
 | Script | Answers |
 |---|---|
 | `linkage.py` | Can the actuator move the lap bar far, hard and fast enough? |
+| `stress.py` | Will the steering brackets hold the actuator? (also needs `scikit-fem pytetwild pyvista pyamg`) |
 | `checks.py` | Weight split, top speed, stopping, zero-turn, side slopes (no autopilot) |
 | `ardupilot_mow.py` | Mows rows under ArduPilot and measures the grass it missed |
 | `sweep.sh` | The same for a list of parameter sets, five at a time |
@@ -19,8 +20,8 @@ ArduPilot runs a SITL build (`software/dev/SITL.md`; set `ARDUPILOT` to its fold
 ## What is known and what is not
 
 From the manual or a datasheet: outside dimensions, mass 279 kg, tyre sizes, 7 / 3 mph, actuator
-stroke, force and speed. **Measured off a sister machine's factory drawing (±1–2 %):** wheelbase, caster track
-and trail, rails, lap-bar pivot (`cad/fidelity/measure_parts_manual.py`). **Estimated:** rear track, lap-bar
+stroke, force and speed. **Measured off Gravely's parts drawings (±1–2 %, lever ±6 %):** wheelbase, caster track
+and trail, rails, steering lever (`cad/fidelity/measure_parts_manual.py`). **Estimated:** rear track, lap-bar
 spacing and throw, centre of gravity, the
 22 kg retrofit, hydro lag, grass grip, lap-bar force. They are listed with their source at the top of
 `model.py`. So use the results to compare options, not as predictions, until the machine is measured.
@@ -28,23 +29,36 @@ The sim does not model the engine, the ignition kill, GPS error or rough ground.
 
 ## Results so far
 
-**Actuator mount.** PA-14P 150 lb unit; the documented need is 100–220 N at the clamp height.
+**Actuator mount.** PA-14P; the documented need is 100–220 N at the handle bolts.
 
-| Mount | Force at clamp height | Neutral to full | Grass missed, 4 × 18 m rows |
+| Actuator, on the mount as drawn (anchor on the rail, pin 80 mm above the lever pivot) | Force at the handle bolts | Neutral to full | Grass missed, 4 × 18 m rows |
 |---|---|---|---|
-| As drawn: anchor on the 1.5 × 3″ rail, yoke pin 80 mm above the bar's pivot | 253 N, enough | 2.3 s | 8.1 % (same on two runs) |
-| The same with an actuator three times as fast | needs a different unit | 0.8 s | 3.6 % |
-| Instant throttle (what plain SITL assumes) | n/a | 0 s | 2.2 % |
+| 150 lb version (in the parts list) | 258 N, enough | 2.4 s | 12.0 % (same on two runs) |
+| 110 lb version, 2.1 × as fast | 189 N, enough only if your bar needs less | 1.1 s | 4.7 % |
+| Something three times as fast | needs a different unit | 0.8 s | 3.5 % |
+| Instant throttle (what plain SITL assumes) | n/a | 0 s | 1.9 % |
 
-The slow actuator is what costs grass. `MOT_THR_MIN 6` and `10` make it worse on this geometry (10.2–11.3 %
-and 11.8 %), so the parameter file leaves it alone. An earlier version of the model had the rails 76 mm too low
-and reported 99 N for this mount; the rail height now comes from the parts-manual drawing. Measure the real
-lap-bar force before trusting either number (`docs/MEASURE.md`).
+The slow actuator is what costs grass. **Measure the lap-bar force before buying** (`docs/MEASURE.md` 6f): if it
+stays well under 189 N, the 110 lb version is the better buy. An earlier version of this table said 8.1 % for the
+150 lb unit; that was with the clamp and the lever pivot in the wrong place.
 
-**Stopping.** A lost control signal drives the bars to neutral: 1.3 m and 2.3 s from 1.3 m/s. If the actuators
-lose power and hold their position, the model keeps rolling (still moving after 15 s, 20 m on). Only the
+**Steering parts.** `stress.py`, at the actuator's full 667 N pushing and pulling over its stroke:
+
+| Part | Result | Margin |
+|---|---|---|
+| Rail anchor, upper half, printed ASA | up to 10.3 MPa, 43.8 MPa strength; across layers up to 5.8 of 32 | 4.3 × or better |
+| Handle plate, ¼″ mild steel | 109 MPa, yield 250 | 2.3 × |
+| ¼″ grade 8 pin | 360 MPa, yield 896 | 2.5 × |
+| Gravely's own arm where the handle bolts bear (~3 mm, assumed) | 172 MPa, limit 480 | 2.8 × |
+
+The solver is checked against beam theory on every run (within 3 %), and the anchor's
+peak stays within about 8 % between meshes and runs (4.3 to 4.6 ×). It assumes solid plastic and ideal bolts, and leaves out infill, creep, heat, fatigue and the
+lower anchor half. It says the parts are worth a pull test, not that they are safe to drive.
+
+**Stopping.** A lost control signal drives the bars to neutral: 1.5 m and 2.5 s from 1.4 m/s. If the actuators
+lose power and hold their position, the model keeps rolling (still moving after 15 s, 21 m on). Only the
 ignition kill, which is not modelled, stops it then.
 
-**Side slopes.** On dry grass it holds to 20°. On wet grass it drifts 9 % at 15° and slides away at
-20°. This supports the 15° limit in the manual and in `safety.MAX_SLOPE_DEG`; it does not test rollover
-with bags or a sprayer fitted.
+**Side slopes.** On dry grass it holds to 20°. On wet grass it drifts 12 % at 15° and slides away at
+20°. This supports the 15° limit in the manual and in `safety.MAX_SLOPE_DEG`. Rollover with bags or a
+sprayer is not simulated; the software uses Gravely's own 10° limit there.

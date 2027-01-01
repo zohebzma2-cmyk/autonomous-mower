@@ -15,11 +15,13 @@ with the physical build (additive iteration — see docs/DESIGN-LOG.md).
 
 from __future__ import annotations
 
+from safety import rear_load
+
 # ---------------------------------------------------------------- TPMS
-# External valve-stem BLE/RF sensors on all four tyres. Nominals are the
-# reference machine's cold pressures — SET TO YOUR SIDEWALL / MANUAL SPEC.
-TIRE_NOMINAL_PSI = {"rl": 12.0, "rr": 12.0, "fl": 20.0, "fr": 20.0}
-TIRE_WARN_FRAC = 0.25          # warn beyond ±25% of nominal
+# External valve-stem BLE/RF sensors on all four tyres. Cold pressures from the Gravely
+# operator's manual 05278700B, p. 30, model 915256: rear 9-11 psi, front 38-46 psi.
+TIRE_RANGE_PSI = {"rl": (9.0, 11.0), "rr": (9.0, 11.0), "fl": (38.0, 46.0), "fr": (38.0, 46.0)}
+TIRE_SLACK = 0.10              # sensor error + heating: warn beyond 10 % outside the range
 TIRE_NAMES = {"rl": "rear-left", "rr": "rear-right", "fl": "front-left", "fr": "front-right"}
 
 def tpms_warnings(tires: dict | None) -> list:
@@ -27,13 +29,11 @@ def tpms_warnings(tires: dict | None) -> list:
     Low tyres change ride height and steering scrub; they also un-level the
     deck, so the cut goes wavy long before a flat is obvious."""
     warns = []
-    for k, nominal in TIRE_NOMINAL_PSI.items():
+    for k, (lo, hi) in TIRE_RANGE_PSI.items():
         psi = (tires or {}).get(k)
-        if psi is None:
+        if psi is None or lo * (1 - TIRE_SLACK) <= psi <= hi * (1 + TIRE_SLACK):
             continue
-        if abs(psi - nominal) > nominal * TIRE_WARN_FRAC:
-            state = "low" if psi < nominal else "high"
-            warns.append(f"{TIRE_NAMES[k]} tyre {state} ({psi:.1f} vs {nominal:.0f} psi)")
+        warns.append(f"{TIRE_NAMES[k]} tyre {'low' if psi < lo else 'high'} ({psi:.1f} vs {lo:.0f}-{hi:.0f} psi)")
     return warns
 
 # ---------------------------------------------------------------- ignition + choke
@@ -106,9 +106,34 @@ def can_dump(d: dict) -> tuple:
         return False, "unhitch the sprayer before dumping, the bins would empty onto it"
     return True, None
 
+# Limits from Gravely's bagger + hitch manual 09688000B: trailer 136 kg (300 lb) max, tongue
+# 13 kg (29 lb) max, nothing towed while the bagger is installed, front counterweight always
+# installed with the bagger. Fimco lists this sprayer at about 320 lb with a full 30-gal tank.
+TRAILER_MAX_LB = 300.0
+SPRAYER_TANK_GAL = 30.0
+SPRAYER_FULL_LB = 320.0        # Fimco manual; WEIGH YOURS (another copy says 270)
+WATER_LB_PER_GAL = 8.34
+SPRAYER_MAX_FILL_PCT = float(int(100 * (1 - (SPRAYER_FULL_LB - TRAILER_MAX_LB) / (SPRAYER_TANK_GAL * WATER_LB_PER_GAL))))
+
 def can_hitch_sprayer(d: dict) -> tuple:
     if bagger_busy(d):
         return False, "bins are not down and latched, finish the dump cycle before hitching the sprayer"
+    if rear_load({"bagger": d.get("bagger")}):
+        return False, "take the bagger off first: Gravely forbids towing with it installed"
+    if ((d.get("sprayer") or {}).get("tank_pct") or 0) > SPRAYER_MAX_FILL_PCT:
+        return False, f"tank too full to tow: {SPRAYER_MAX_FILL_PCT:.0f}% keeps it under {TRAILER_MAX_LB:.0f} lb"
+    return True, None
+
+def can_set_bagger(d: dict, fitted: bool, counterweight: bool = False) -> tuple:
+    """The operator declares the bagger on or off; that picks the slope limit and the tow lockout."""
+    if (d.get("speed") or 0) > 0.05 or d.get("blade"):
+        return False, "stop and switch the blade off first"
+    if bagger_busy(d):
+        return False, "finish the dump cycle first"
+    if fitted and (d.get("sprayer") or {}).get("attached"):
+        return False, "unhitch the sprayer first: Gravely forbids towing with the bagger installed"
+    if fitted and not counterweight:
+        return False, "fit the front counterweight first: Gravely requires it with the bagger"
     return True, None
 
 def bagger_busy(d: dict) -> bool:

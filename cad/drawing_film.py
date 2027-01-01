@@ -129,15 +129,15 @@ def main():
                 x = 1000; d2.text((x*SS, 70*SS), "52 in zero-turn, autonomous retrofit", font=font(24, True), fill=INK)
                 d2.text((x*SS, 104*SS), "Millimetres. Outside sizes measured off the CAD mesh, centre distances from its parameters. Third angle.", font=font(13), fill=FAINT)
             if t > 7.9:
-                rows = [("Overall length", hi[0]-lo[0], "owner's manual"), ("Overall width", hi[1]-lo[1], "owner's manual"), ("Overall height", hi[2]-lo[2], "owner's manual"),
+                rows = [("Overall length", hi[0]-lo[0], "est. from the frame drawing"), ("Overall width", hi[1]-lo[1], "owner's manual"), ("Overall height", hi[2]-lo[2], "owner's manual"),
                         ("Rear tyre", rr[1][2]-rr[0][2], "20 in, owner's manual"), ("Front tyre", fr[1][2]-fr[0][2], "11 in, owner's manual"),
-                        ("Wheelbase", wb, "estimate, sister model drawing"), ("Rear track", rt, "estimate, +/- 116"), ("Caster track", ct, "estimate, sister model drawing"), ("Lap-bar spacing", D["lap_spacing"], "estimate, +/- 40")]
+                        ("Wheelbase", wb, "estimate, parts drawings"), ("Rear track", rt, "estimate, +/- 116"), ("Caster track", ct, "estimate, front-axle drawing"), ("Lap-bar spacing", D["lap_spacing"], "estimate, +/- 40")]
                 for i, (n, v, s) in enumerate(rows[:int((t - 7.9) / .06) + 1]):
                     y = (150 + i * 27) * SS; e = "est" in s; c = FAINT if e else INK
                     d2.text((1000*SS, y), n, font=font(15), fill=c); d2.text((1240*SS, y), f"{'~' if e else ''}{v:.0f}", font=font(15, True), fill=c, anchor="ra")
                     d2.text((1262*SS, y), s, font=font(15), fill=c)
                 if t > 8.5:
-                    d2.text((1000*SS, 408*SS), "Grey values get replaced by tape measurements. The drawings give a shorter overall length, ~1860.", font=font(13), fill=FAINT)
+                    d2.text((1000*SS, 408*SS), "Grey values get replaced by tape measurements. Gravely publishes 1968 long for its whole ZT X family.", font=font(13), fill=FAINT)
             last = im.resize((W, H), Image.LANCZOS)
         ff.stdin.write(last.tobytes())
     ff.stdin.close(); ff.wait(); last.save(OUT + ".png")

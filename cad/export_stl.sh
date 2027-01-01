@@ -55,6 +55,7 @@ print(f"{b[0]:.1f} {b[1]:.1f} {b[2]:.1f}")
 PY
 )
     fits=$(python3 -c "print('YES' if max($bx,$by,$bz)<=$BED else 'NO-SPLIT')")
+    [ "$m" = PRINT_lapbar_plate ] && fits=STEEL          # cut, not printed
     echo "${m},${out},${bx},${by},${bz},${fits}" >> stl/MANIFEST.csv
     printf "  %-28s %6s x %6s x %6s  %s\n" "$m" "$bx" "$by" "$bz" "$fits"
   done

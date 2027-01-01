@@ -144,9 +144,10 @@ def draw(job):
              dim(x0 - 28, top_y, x0 - 28, top_y + ey * sc, f"{ey:.1f}")]
     for x, y, t in ((x0, top_y, "TOP"), (x0, front_y, "FRONT"), (right_x, front_y, "RIGHT"), (740, 85, "ISO, not to scale")):
         body.append(f'<text x="{x}" y="{y - 8:.1f}" font-size="10" fill="#777">{t}</text>')
+    steel = note.replace("*", "").startswith("Steel")
     rows = [("PART", name), ("FILE", f"step/{part}.step"), ("SIZE", f"{ex:.1f} x {ey:.1f} x {ez:.1f} mm"), ("QTY", qty),
-            ("MATERIAL", "6061-T6 aluminium"), ("PROCESS", "CNC milled from the STEP"), ("TOLERANCE", "ISO 2768-m"),
-            ("FINISH", "clear anodize, type II")]
+            ("MATERIAL", "mild steel plate, 1/4 in (6.35)" if steel else "6061-T6 aluminium"), ("PROCESS", "laser or waterjet cut" if steel else "CNC milled from the STEP"), ("TOLERANCE", "ISO 2768-m"),
+            ("FINISH", "zinc plate or powder coat" if steel else "clear anodize, type II")]
     notes = wrap(re.sub(r"[`*]", "", note).rstrip(".") + ". Dimensions in mm. Holes and radii: the STEP governs; "
                  "its curves are many-sided.", 58)
     h = 24 + 19 * len(rows) + 10 + 14 * len(notes)

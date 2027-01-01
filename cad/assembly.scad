@@ -8,6 +8,7 @@
 // ============================================================================
 ASSEMBLY = 1;                  // suppresses mower.scad's standalone preview
 include <mower.scad>           // brings utils + params + the mower() module
+use <actuator_brackets.scad>   // the real steering brackets
 
 // colour helpers for subsystems
 module c_brain()  color([0.20,0.22,0.26]) children();   // IP65 box
@@ -30,13 +31,18 @@ module px_brain_box() c_brain() difference() {           // COTS IP65 ~200x150x1
     }
 }
 
-module px_actuator(len) c_act() {                        // PA-14P, pin at origin, rod pin at x=len
-    rotate([90,0,0]) cylinder(d=ACT_CLEVIS_W, h=ACT_CLEVIS_W, center=true);
-    rotate([0,90,0]) translate([0,0,8]) cylinder(d=29.7, h=ACT_RETRACTED_L-30);        // barrel
-    translate([14,0,-34]) rotate([0,90,0]) cylinder(d=ACT_BODY_DIA, h=118);            // motor + gearbox, side by side
-    translate([12,0,-17]) rbox_full([44,36,70],8);
-    rotate([0,90,0]) translate([0,0,ACT_RETRACTED_L-30]) cylinder(d=20, h=len-ACT_RETRACTED_L+24);  // rod
-    translate([len,0,0]) rotate([90,0,0]) cylinder(d=ACT_CLEVIS_W, h=ACT_CLEVIS_W, center=true);
+module px_actuator(len) c_act() {                        // PA-14P datasheet p. 3; pin at origin, rod pin at x=len, motor up (+Z)
+    e = ACT_RETRACTED_L - 12.2;                                                        // barrel nose
+    difference() {
+        union() {
+            translate([-8.9, -ACT_REAR_W/2, -ACT_REAR_W/2]) cube([20, ACT_REAR_W, ACT_REAR_W]);          // rear eye
+            hull() { translate([10.2,-19.9,-20.6]) cube([51,39.8,40]); translate([10.2,0,34.5]) rotate([0,90,0]) cylinder(d=40, h=51); }   // gearbox
+            translate([60,0,34.5]) rotate([0,90,0]) cylinder(d=ACT_BODY_DIA, h=81);                                        // motor
+            translate([60,-14.85,-15]) cube([e-60, 29.7, 35.6]);                                                           // barrel
+            translate([e-2,0,0]) rotate([0,90,0]) cylinder(d=ACT_ROD_W, h=len-e+2+9.4);                                    // rod
+        }
+        for (x=[0,len]) translate([x,0,0]) rotate([90,0,0]) cylinder(d=6.5, h=50, center=true);
+    }
 }
 // ANN-MB-00 on its Ø96 printed plate + Ø120 aluminium ground plane (z=0 = plate underside)
 module px_gps_ant() {
@@ -65,6 +71,12 @@ module retro_actuators()                               // 2) rail up to each lap
         assert(len >= ACT_RETRACTED_L && len <= ACT_RETRACTED_L+ACT_STROKE, "actuator cannot reach the lap bar");
         translate(a) rotate([0, 0, atan2(v[1], v[0])]) rotate([0, -asin(v[2]/len), 0]) px_actuator(len);
     }
+module retro_handle_plates(angle=0) color([0.62,0.64,0.67]) for (s=[-1,1])   // steel, under the stock handle nuts; swings with the bar
+    translate([M_LAP_X,0,M_LAP_PIVOT_Z]) rotate([0,angle,0])
+        multmatrix([[1,0,0,0],[0,0,s,s*(LAP_BAR_SPACING/2+LAP_PLATE_Y)],[0,1,0,LAP_BAR_CLAMP_HEIGHT],[0,0,0,1]]) lapbar_plate();
+module retro_rail_anchors() c_brain() for (s=[-1,1]) let (a = actuator_anchor(s))
+    multmatrix([[0,0,1,a[0]-ANCHOR_PIN_X],[s,0,0,s*M_FRAME_W/2],[0,1,0,M_RAIL_TOP-M_RAIL_H/2],[0,0,0,1]]) { rail_anchor("top"); rail_anchor("bottom"); }
+module retro_brackets() { retro_handle_plates(); retro_rail_anchors(); }
 
 module retro_gps() {                                   // 3) GPS mast, antenna high & clear
     c_mast() translate([GPS_MAST_X-20, GPS_MAST_Y-20, M_RAIL_TOP]) cube([40, 40, M_SEAT_Z+240-M_RAIL_TOP]);  // fabricated post (no ROPS)
@@ -140,6 +152,7 @@ module retro_baseline()
 module retrofit() handed() {
     retro_brain();
     retro_actuators();
+    retro_brackets();
     retro_gps();
     retro_lidar();
     retro_camera();
@@ -177,6 +190,8 @@ if (SHOW=="letters") mower_branding();
 // finer split for the Blender renderer (cad/render_blender.py), exported as coloured .off
 if (SHOW=="tyres_rear")  both() translate([0, M_REAR_TRACK/2, M_REAR_WHEEL_D/2]) mower_wheel(M_REAR_WHEEL_D, M_REAR_WHEEL_W, lugs=34);
 if (SHOW=="tyres_front") both() translate([M_WHEELBASE, M_CASTER_TRACK/2, M_FRONT_CASTER_D/2]) mower_wheel(M_FRONT_CASTER_D, M_FRONT_CASTER_W);
+if (SHOW=="frame")       mower_frame();              // frame + bars: the steering close-up
+if (SHOW=="bars")        { mower_lapbar(1,0); mower_lapbar(-1,0); }
 if (SHOW=="seat")        { mower_seat(); mower_seatframe(); }
 if (SHOW=="casters")     mower_casters();
 if (SHOW=="controls")    { mower_dash(); mower_lapbar(1,0); mower_lapbar(-1,0); }
@@ -187,6 +202,7 @@ if (SHOW=="deck_parts")  mower_deck_details();
 // per-subsystem exports for the exploded-view GLB nodes
 if (SHOW=="retro_brain")     handed() retro_brain();
 if (SHOW=="retro_actuators") handed() retro_actuators();
+if (SHOW=="retro_brackets") handed() retro_brackets();
 if (SHOW=="retro_gps")       handed() retro_gps();
 if (SHOW=="retro_lidar")     handed() retro_lidar();
 if (SHOW=="retro_camera")    handed() retro_camera();

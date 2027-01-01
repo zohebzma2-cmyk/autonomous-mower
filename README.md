@@ -2,18 +2,18 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
 [![Status: active build](https://img.shields.io/badge/status-active%20build-f0883e.svg)](#status--honest-limitations)
-[![Tests](https://img.shields.io/badge/tests-74%2F74-3fb950.svg)](software/tests)
+[![Tests](https://img.shields.io/badge/tests-77%2F77-3fb950.svg)](software/tests)
 [![Autopilot: ArduPilot Rover](https://img.shields.io/badge/autopilot-ArduPilot%20Rover-5ab0ff.svg)](https://ardupilot.org/rover)
 [![Discussions](https://img.shields.io/badge/community-Discussions-3fb950.svg)](https://github.com/zohebzma2-cmyk/autonomous-mower/discussions)
 
 > **Most open-source mowers convert a toy robot-mower. This retrofits a 615 lb commercial gas zero-turn.**
 
 ![Orbit of the full assembly — every retrofit subsystem placed on the Gravely ZT X 52](cad/renders/hero-orbit.gif)
-*Parametric CAD, built to the published envelope (1968 × 1610 × 1039 mm · deck 1321 mm · tyres 508/279 mm) — [stills and films](cad/renders/blender) · [simulation](sim/) · [part renders](gallery.html) · [carrier PCB](hardware/pcb/)*
+*Parametric CAD, built to Gravely's published sizes (1610 mm wide · 1039 mm high · deck 1321 mm · tyres 508/279 mm) and its frame drawing — [stills and films](cad/renders/blender) · [simulation](sim/) · [part renders](gallery.html) · [carrier PCB](hardware/pcb/)*
 
 Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **RTK GPS + LiDAR + cameras + on-device AI** — weatherproofed to live outdoors, and **reproducible on any ZTR** by re-measuring a handful of dimensions.
 
-> **Status: 🔧 in active build.** Design, CAD, firmware, control software, and docs are complete and verified (74/74 tests). The machine is currently being built in person — parts on order, brackets printing, wiring the kill-chain first. This is a multi-month, safety-gated build, documented as it happens — not a plug-and-play kit.
+> **Status: 🔧 in active build.** Design, CAD, firmware, control software, and docs are complete and verified (77/77 tests). The machine is currently being built in person — parts on order, brackets printing, wiring the kill-chain first. This is a multi-month, safety-gated build, documented as it happens — not a plug-and-play kit.
 
 **Confirmed reference machine:** Gravely **ZT X 52** · ~2021 · **Kohler 7000** (24 hp, 725 cc) · electric PTO clutch.
 
@@ -26,7 +26,7 @@ Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **R
 > 📓 **How it evolved:** [`docs/DESIGN-LOG.md`](docs/DESIGN-LOG.md) — every iteration, every wrong turn, constraints A–Z.
 > **What's next:** [`docs/ROADMAP-75.md`](docs/ROADMAP-75.md) — 75 planned upgrades.
 > **Ordering:** [`cart/ORDER.md`](cart/ORDER.md) + machine-readable [`cart/ORDER-SHEET.csv`](cart/ORDER-SHEET.csv).
-> **Building:** [`docs/MEASURE.md`](docs/MEASURE.md) (the 10-minute caliper session — do this first) · [`docs/PRINT-QUEUE.md`](docs/PRINT-QUEUE.md) (42 parts, grams + hours) · [`docs/TOOLS.md`](docs/TOOLS.md) · [`docs/SUBSTITUTIONS.md`](docs/SUBSTITUTIONS.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+> **Building:** [`docs/MEASURE.md`](docs/MEASURE.md) (the 10-minute caliper session — do this first) · [`docs/PRINT-QUEUE.md`](docs/PRINT-QUEUE.md) (40 printed parts, grams + hours) · [`docs/TOOLS.md`](docs/TOOLS.md) · [`docs/SUBSTITUTIONS.md`](docs/SUBSTITUTIONS.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 >
 > 🌐 **Interactive writeup:** [zohebalvi.com/projects/autonomous-mower](https://zohebalvi.com/projects/autonomous-mower.html) — 3D model, live control-UI demo, architecture, and the full parts list with order links.
 
@@ -51,23 +51,28 @@ Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **R
 
 ## The machine — down to the millimetre
 
-The envelope and tyres are the published figures. The frame, wheelbase and casters are measured off a sister
-machine's parts-manual drawing, and those drawings add up to about 1860 mm long, not 1968. Tape your own
-machine first: [`docs/MEASURE.md`](docs/MEASURE.md).
+Width, height, deck, tyres, weight and limits are Gravely's published figures. The frame is measured off Gravely's
+parts drawing of this machine's own frame; the casters come from a sister ZT X 52 with the same front axle.
+Together they make it about 1854 mm long. Gravely publishes 1968 mm, but prints the same number for its 42, 48, 52
+and 60 in models, so the 114 mm difference stays open until somebody tapes one: [`docs/MEASURE.md`](docs/MEASURE.md).
 
 | | Gravely ZT X 52 (Kohler 915256) |
 |---|---|
-| Overall | **1968 × 1610 × 1039 mm** (L×W×H) |
+| Overall | **1610 × 1039 mm** (W×H) · length 1968 published, ~1854 from the drawings |
 | Curb weight | 615 lb (279 kg) |
 | Cutting deck | **1321 mm** (52″), 11-ga fabricated |
 | Rear drive wheels | 20×10-8 → **Ø 508 mm**, 254 mm wide |
 | Front casters | 11×6-5 → **Ø 279 mm** |
 | Seat pan height | 580 mm off ground (**no factory ROPS**) |
-| Frame rail | 38.1 × 76.2 mm (1.5 × 3″) tube, from the parts-manual drawing |
-| Lap-bar tube | **Ø 25.4 mm** round steel (MIC to confirm), ~672 mm spacing (estimate), ~90 mm throw |
+| Frame rail | 38.1 × 76.2 mm (1.5 × 3″) tube, from the parts drawing of this frame |
+| Lap bars | **Ø 25.4 mm** round tube bolted to a folded arm with two 3/8-16 bolts · ~672 mm spacing and ~90 mm throw (estimates) |
+| Gravely's limits | slopes 15°, **10° with the bagger** · hitch 300 lb / 29 lb tongue, never with the bagger on |
 | Powertrain | 24 hp Kohler 7000 (725 cc) · Hydro-Gear EZT · 7 mph · **electric PTO** |
 
-Retrofit parts are modeled to their datasheets — e.g. the **PA-14P actuator** (retracted 241.6 mm, Ø38.1 mm body, 6.35 mm clevis pin), **simpleRTK2B** (68.58 × 53.34 mm, Arduino-Uno footprint), **RPLidar A1M8** (teardrop 96.74 × 70.28 mm base). See [`cad/params.scad`](cad/params.scad).
+![Steering with the covers off: the actuator runs from a clamp on the frame rail to a steel plate under the stock handle bolts](cad/renders/blender/steering.png)
+*Steering, covers off. The plate goes under the stock handle bolts; the anchor clamps to the frame rail. Not yet fitted to a real machine.*
+
+Retrofit parts are modeled to their datasheets — e.g. the **PA-14P actuator** (retracted 241.6 mm, 17.8 mm rear eye, Ø19.8 mm rod end, 6.35 mm pins), **simpleRTK2B** (68.58 × 53.34 mm, Arduino-Uno footprint), **RPLidar A1M8** (teardrop 96.74 × 70.28 mm base). See [`cad/params.scad`](cad/params.scad).
 
 ---
 
@@ -81,7 +86,7 @@ autonomous-mower/
 │   ├── WIRING.md            ← power distribution, kill-chain, per-module pinouts
 │   ├── PRINT_GUIDE.md       ← per-part orientation, brim, supports, plate batching
 │   └── wiring-diagram.svg
-├── cad/                     ← parametric OpenSCAD — 42 print-ready parts
+├── cad/                     ← parametric OpenSCAD — 40 print-ready parts + 1 steel plate
 │   ├── params.scad          ← ★ MASTER PARAMETERS — edit SECTION 1 to fit any ZTR
 │   ├── assembly.scad        ← whole machine; SHOW=all|body|black|retro for multi-material export
 │   ├── mower.scad           ← parametric mower mock (context)
@@ -132,7 +137,7 @@ openscad assembly.scad          # see the whole machine
 ```bash
 python3 software/companion/app.py --sim --port 8080
 # open http://localhost:8080 — arm, draw a zone, run a coverage mission in simulation
-python3 software/tests/test_backend.py       # 74/74
+python3 software/tests/test_backend.py       # 77/77
 ./scripts/sitl.sh                 # the REAL ArduPilot Rover 4.7.1 firmware (SITL) behind the same UI
 ```
 
@@ -171,7 +176,7 @@ No single failure leaves the machine moving. Blades stay disconnected until ever
 
 1. **Physical e-stop** (normally-closed) — in series with the drive relay + PTO relay; cuts power independent of any code.
 2. **RC kill** — an independent FlySky channel → ArduPilot RC failsafe → HOLD + disarm.
-3. **Software interlock** (`safety.py`) — evaluates incline (15° cutoff), overhead (1.6 m), and obstacle every cycle; priority `e-stop > slope > overhead > obstacle`.
+3. **Software interlock** (`safety.py`) — on a real autopilot it puts the mower in HOLD past the slope limit (15°, or 10° with the bagger or sprayer on). Obstacle stop needs a trained Hailo model. The overhead sonar (1.6 m) has no driver yet and runs in simulation only.
 4. **Fail-to-neutral** — on e-stop or signal loss the ESP32 drives the lap bars to center, then coasts; ArduPilot failsafes (GPS loss, geofence, low battery) hold.
 
 Full pinout + kill-chain wiring in [`docs/WIRING.md`](docs/WIRING.md).
@@ -197,7 +202,7 @@ Open [`cad/params.scad`](cad/params.scad) → **SECTION 1**, re-measure the lap 
 
 ## Status & honest limitations
 
-Design + CAD + firmware + control software + docs are complete and verified (74/74 tests). The build is **in progress in person**. Remaining work is hardware-gated: SITL/on-FC validation of the MAVLink handshake, training the Hailo `.hef` model, and the future fleet/RaaS layer. See [`docs/BUILD.md §12`](docs/BUILD.md).
+Design + CAD + firmware + control software + docs are complete and verified (77/77 tests). The build is **in progress in person**. Remaining work is hardware-gated: SITL/on-FC validation of the MAVLink handshake, training the Hailo `.hef` model, and the future fleet/RaaS layer. See [`docs/BUILD.md §12`](docs/BUILD.md).
 
 ## Related open-source mowers & rovers
 

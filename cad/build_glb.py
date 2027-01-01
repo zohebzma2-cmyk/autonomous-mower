@@ -5,7 +5,7 @@
 Pipeline:  openscad -D SHOW='"<group>"' -o assembly_<group>.stl assembly.scad
            python3 build_glb.py <stl_dir> <out.glb>
 
-Groups: body, black, accent (static) + eight retro_* subsystem nodes + one
+Groups: body, black, accent (static) + nine retro_* subsystem nodes + one
 origin-centred blade instanced three times. Two baked animations:
   - "blade-spin": each blade node rotates about its local vertical axis
     (played on hover on the site)
@@ -56,6 +56,7 @@ ATTACH_GROUPS = {
 RETRO_SUBS = {
     "retro_brain":     ( 0.00, 0.55,   0.00),
     "retro_actuators": ( 0.00, 0.30,   0.00),
+    "retro_brackets":  ( 0.00, 0.16,   0.00),
     "retro_gps":       ( 0.00, 0.45,  -0.18),   # up + out over the left side
     "retro_lidar":     ( 0.22, 0.40,   0.00),
     "retro_camera":    ( 0.35, 0.15,   0.00),
@@ -192,9 +193,8 @@ def inject_animations(path, blade_names, blade_bases):
     glb.animations.append(pygltflib.Animation(name="deck-height", samplers=dh_samp, channels=dh_chan))
 
     # ---- assemble (#11): parts fly IN, staggered in build order, 8s ----------
-    order = ["retro_brain", "retro_actuators", "retro_gps", "retro_lidar", "retro_camera",
-             "retro_estop", "retro_sonar", "retro_display"] + list(blade_names) + ["bagger_frame", "dump_act_body", "dump_act_rod", "bagger_bins", "bagger_chute", "chute_collar", "boom_asm",
-             "sprayer_frame", "sprayer_tank"]
+    order = ["retro_brackets", "retro_brain", "retro_actuators", "retro_gps", "retro_lidar", "retro_camera",
+             "retro_estop", "retro_sonar", "retro_display"] + list(blade_names) + ["bagger_frame", "dump_act_body", "dump_act_rod", "bagger_bins", "bagger_chute", "chute_collar", "boom_asm"]
     offs = dict(RETRO_SUBS); offs.update({n: BLADE_EXPLODE for n in blade_names})
     offs.update({k: v[1] for k, v in ATTACH_GROUPS.items()})
     bases = {n: [0.0, 0.0, 0.0] for n in order}
@@ -210,6 +210,11 @@ def inject_animations(path, blade_names, blade_bases):
         a_samp.append(pygltflib.AnimationSampler(input=t, output=v, interpolation="LINEAR"))
         a_chan.append(pygltflib.AnimationChannel(sampler=len(a_samp) - 1,
                       target=pygltflib.AnimationChannelTarget(node=node_idx[n], path="translation")))
+    t_off = buf.accessor(np.array([0.0, TOTAL]), pygltflib.SCALAR)      # bagger on, so the sprayer is off the machine
+    v_off = buf.accessor(np.full((2, 3), 1e-4), pygltflib.VEC3)
+    a_samp.append(pygltflib.AnimationSampler(input=t_off, output=v_off, interpolation="STEP"))
+    a_chan += [pygltflib.AnimationChannel(sampler=len(a_samp) - 1, target=pygltflib.AnimationChannelTarget(node=node_idx[n], path="scale"))
+               for n in ("sprayer_frame", "sprayer_tank")]
     glb.animations.append(pygltflib.Animation(name="assemble", samplers=a_samp, channels=a_chan))
 
     # ---- dump: bagger bins tip over the torque tube (raise/hold/lower) ------

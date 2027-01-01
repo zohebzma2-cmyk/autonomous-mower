@@ -40,7 +40,7 @@ flash `lapbar_controller.ino` to the ESP32. Bring up the companion: `python3 sof
 (sim first, then `--mav` to SITL, then the real FC). Open the UI on the iPad.
 
 **Phase 5 — Mechanical, wheels on jack stands, ENGINE OFF, BLADES OFF.** Mount actuators + yokes
-(drill the lap-bar through-pin). Calibrate the ESP32 pot endpoints + actuator direction. Verify
+(handle plates under the stock handle bolts). Calibrate the ESP32 pot endpoints + actuator direction. Verify
 **fail-to-neutral** (cut e-stop / FC → bars center, machine would coast).
 
 **Phase 6 — Commission (the go/no-go).** Follow `BUILD.md §11` exactly: jack-stands drive test →
@@ -56,7 +56,7 @@ First-timers add learning-curve time; the safety-gated commissioning should **no
 |------|---------:|---------|-------|
 | 0 · Measure machine | ~0.5 h | — | gates the **actuator-bracket** print; do first |
 | Parts procurement | — | **1–2 wk** | Amazon ~2 days; **ArduSimple (EU/customs) is the long pole** |
-| Print 24 core parts (+8 Phase-3 attachment brackets) | ~1 h setup | **~1 wk** printer | ~50 h printer time, ~250–300 g ASA/PETG — mostly unattended; overlaps procurement |
+| Print 22 core parts (+8 Phase-3 attachment brackets) | ~1 h setup | **~1 wk** printer | ~88 h printer time, ~1.6 kg ASA/PETG (`docs/PRINT-QUEUE.md`, weekends 1 to 3) — mostly unattended; overlaps procurement |
 | 3 · Bench brain box + **kill chain** | 6–10 h | | wire power, e-stop FIRST, test FC/RTK/RC with **no actuators** |
 | 4 · Flash + configure | 3–5 h | | ArduPilot Rover + ESP32 firmware + companion bring-up |
 | 5 · Mechanical + harness + calibrate | 10–16 h | | actuators/yokes + through-pin, masts, sensors, run the harness, fail-to-neutral test |
@@ -68,7 +68,7 @@ parts-waiting are mostly passive; the variable is **Phase 6 commissioning** (RTK
 calibration, and safety validation take as long as they take — that's a feature, not a delay).
 
 ## Current status
-Design ✅ (42 printable parts incl. badge, Phase-3 attachment brackets, sonar/touchscreen mounts and the dual-RTK crossbar, all fit the 150 mm bed) · Parts ✅ (Amazon cart
+Design ✅ (40 printable parts incl. badge, Phase-3 attachment brackets, sonar/touchscreen mounts and the dual-RTK crossbar, all fit the 150 mm bed) · Parts ✅ (Amazon cart
 loaded; vendor orders queued) · Firmware ✅ (ESP32 controller + ArduPilot params) · Software ✅
 (companion + Tesla UI, teach/coverage, safety: incline/overhead/obstacle, cameras — **18/18 tests**) ·
 Wiring ✅ (full pinouts + kill chain + diagram). **Not yet physically built** — Phases 0–6 above.

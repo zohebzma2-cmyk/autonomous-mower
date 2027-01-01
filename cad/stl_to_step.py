@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARTS = """PRINT_box_foot PRINT_equipment_plate PRINT_upper_shelf PRINT_rail_anchor_bottom PRINT_rail_anchor_top
-PRINT_lapbar_yoke_bottom PRINT_lapbar_yoke_top PRINT_gps_clamp_a PRINT_gps_clamp_b PRINT_gps_top_plate
+PRINT_lapbar_plate PRINT_gps_clamp_a PRINT_gps_clamp_b PRINT_gps_top_plate
 PRINT_lidar_base_a PRINT_lidar_base_b PRINT_lidar_mast_lower PRINT_lidar_mast_upper PRINT_lidar_top_plate
 PRINT_camera_base PRINT_camera_cradle PRINT_estop_face PRINT_estop_pedestal_a PRINT_estop_pedestal_b
 PRINT_relay_box PRINT_relay_lid PRINT_throttle_servo_bracket PRINT_badge""".split()

@@ -198,6 +198,7 @@ svg.mower{position:relative;height:215px;transition:filter .3s}
     <button class="btn" id="blowerBtn" onclick="toggleBlower()">Blower</button>
     <button class="btn" id="trimBtn" onclick="toggleTrimmer()">Trimmer</button>
     <button class="btn" id="sprayBtn" onclick="toggleSprayer()">Sprayer</button>
+    <button class="btn" id="bagBtn" onclick="toggleBagger()">Bagger</button>
     <button class="btn" id="unhitchBtn" style="display:none" onclick="cmd('sprayer',{attached:false})">Unhitch sprayer</button>
   </div>
   <div class="foot" id="svcline" style="text-align:left"></div>
@@ -427,6 +428,11 @@ function estop(){st.estop?cmd('clear_estop'):cmd('estop');}
 function toggleEngine(){cmd(st.engine==='run'?'engine_stop':'engine_start');}
 function toggleBlower(){cmd('boom',{blower:!(st.boom&&st.boom.blower)});}
 function toggleTrimmer(){cmd('boom',{trimmer:!(st.boom&&st.boom.trimmer)});}
+function bagFitted(){const b=st.bagger||{};return b.fitted??b.attached;}
+function toggleBagger(){
+  if(bagFitted()){ cmd('bagger',{fitted:false}); return; }
+  if(confirm('Is the front counterweight on? Gravely requires it with the bagger.')) cmd('bagger',{fitted:true,counterweight:true});
+}
 function toggleSprayer(){
   if(!(st.sprayer&&st.sprayer.attached)){ cmd('sprayer',{attached:true}); return; }
   cmd('sprayer',{spraying:!(st.sprayer&&st.sprayer.spraying)});
@@ -437,7 +443,7 @@ function verbFor(s){
   if(s.estop) return ['EMERGENCY STOP','bad'];
   if(s.fence_breach) return ['OUTSIDE FENCE','bad'];
   if(s.mission==='running'){
-    if((s.slope||0)>15) return ['TOO STEEP','bad'];
+    if((s.slope||0)>(s.slope_limit||10)) return ['TOO STEEP','bad'];
     if((s.overhead_m??9)<1.6) return ['LOW BRANCH','warn'];
     if(s.obstacle) return ['HOLDING','warn'];
     return ['MOWING','go'];
@@ -477,6 +483,8 @@ function render(s){
           if(hitched && (!bg.state||bg.state==='idle')) dB.textContent='Dump locked: sprayer on';
           dB.title = hitched ? 'Unhitch the sprayer first. The bins would empty onto it.' : '';
           dB.disabled = !bg.attached || hitched; }
+  const bagB=document.getElementById('bagBtn');
+  if(bagB) bagB.textContent = bagFitted() ? 'Bagger on: remove' : 'Fit bagger';
   const blB=document.getElementById('blowerBtn');
   if(blB) blB.classList.toggle('armed', !!(s.boom&&s.boom.blower));
   const tB=document.getElementById('trimBtn');
@@ -517,7 +525,8 @@ function render(s){
   document.getElementById('cGps').innerHTML='GPS <b>'+fix+'</b> · '+s.sats;
   document.getElementById('cSpd').innerHTML='<b>'+(s.speed??0).toFixed(1)+'</b> m/s';
   const sl=document.getElementById('cSlope'); sl.innerHTML='TILT <b>'+(s.slope||0).toFixed(0)+'°</b>';
-  sl.className='chip '+(s.slope>15?'bad':(s.slope>=12?'warn':''));
+  const lim=s.slope_limit||10; sl.title='Limit '+lim+'°';
+  sl.className='chip '+(s.slope>lim?'bad':(s.slope>=lim-3?'warn':''));
   const oh=document.getElementById('cOh'), ohv=(s.overhead_m??9);
   oh.innerHTML='OVERHEAD <b>'+(ohv>=5?'clear':ohv.toFixed(1)+'m')+'</b>';
   oh.className='chip '+(ohv<1.6?'bad':(ohv<2.0?'warn':''));

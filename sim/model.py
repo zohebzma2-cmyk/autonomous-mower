@@ -41,7 +41,7 @@ class Linkage:
     def __init__(self, d, clamp_r=None, anchor=None, neutral=None):
         self.d, self.r, self.off = d, d["pin_r"] if clamp_r is None else clamp_r, d["pin_off"]
         self.neutral = neutral or d["act_min"] + d["act_stroke"] / 2
-        dy = d["lap_spacing"] / 2 - d["frame_w"] / 2 - d["anchor_y"]
+        dy = d["pin_y"] - d["frame_w"] / 2 - d["anchor_y"]
         az = d["rail_z"] + d["rail_h"] + d["anchor_h"] - d["lap_z"] if anchor is None else anchor
         self.a = (-self.off - math.sqrt(self.neutral**2 - (self.r - az)**2 - dy**2), az)   # anchor pin from the pivot
         self.dy = dy

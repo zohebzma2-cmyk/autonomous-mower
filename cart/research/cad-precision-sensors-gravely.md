@@ -184,7 +184,7 @@ PartsTree 915256 (SN 060000+) `https://www.partstree.com/models/915256-ztx-52-gr
 | Weight | 615 lb |
 | Fuel | 2.8 gal |
 | Engine | Kohler 7000 Pro Twin, 24 HP / 725 cc V-twin |
-| Transaxles | Hydro-Gear ZT-2200 (some aggregations say "EZT" — confirm on unit) |
+| Transaxles | Hydro-Gear EZT (operator's manual 05278700B, p. EN-30) |
 | Speed | 7 mph fwd / 3 mph rev |
 
 Sources: AE Outdoor Power 915256 `https://aeoutdoorpower.com/products/gravely-zt-x-52-52-24hp-kohler-7000-v-twin-zero-turn-lawn-mower-915256` ·

@@ -23,6 +23,10 @@ Where to get the CAD, drawings, and parts — and how to have the retrofit brack
 | Resource | Link | Notes |
 |---|---|---|
 | ZT X Operator's Manual (covers 915256) | https://www.manualslib.com/manual/3102541/Gravely-Zt-X.html | View/download, no login; spec section + assembly figures |
+| **Operator's manual 05278700B** (915256) | https://apache.ariens.com/manuals/05278700B_ENG.pdf | Published sizes, weight, tyre pressures, slope limits: p. EN-30 |
+| **Parts manual 05267900** (IKON XD) | https://apache.ariens.com/manuals/05267900.pdf | Page 6 is the 915256's own frame (51535000 orange = 51535100 red), p. 20 its steering levers |
+| Parts manual 05280200 (915248 / 915250 / 915230) | https://apache.ariens.com/manuals/05280200.pdf | Sister ZT X 52, same front axle 05198153 |
+| Bagger + hitch manual 09688000B | https://apache.ariens.com/manuals/09688000B_ENG.pdf | 10° limit, trailer and tongue limits, no towing with the bagger |
 | Ariens/Gravely official portal (serial-gated) | https://www.ariens.com/en-us/manualsDownload | Enter serial for the exact OEM operator + parts manual |
 
 ### 1c. Kohler 7000 (KT735 / 24 HP) engine
@@ -67,11 +71,11 @@ Run `cad/vendor/fetch_vendor_cad.sh` to download the verified free files into `c
 
 ## 3. Machining the brackets in metal
 
-The 24 core brackets are designed as 3D prints (ASA/PETG). To have some made in **6061 aluminum**, use the quote
+The 22 core brackets are designed as 3D prints (ASA/PETG). To have some made in **6061 aluminum**, use the quote
 sheet [`cad/FABRICATION.md`](../cad/FABRICATION.md): sizes, quantities, which holes to tap, and which parts are better printed.
 
-### 3a. Everything is CNC milled from a STEP
-None of the parts is a plain flat plate. Six look flat but have posts, lips, recesses or raised letters, so a laser-cut
+### 3a. CNC milled from a STEP, except the steel handle plate
+`PRINT_lapbar_plate` is a plain flat plate: have it laser or waterjet cut from ¼″ steel. No other part is flat. Six look flat but have posts, lips, recesses or raised letters, so a laser-cut
 outline makes the wrong part. An earlier version of this page offered DXF outlines for them; those are gone.
 `cad/stl_to_step.py` makes the STEP files and `cad/export_drawings.py` the drawings.
 
@@ -90,7 +94,7 @@ outline makes the wrong part. An earlier version of this page offered DXF outlin
 *None publish a hard per-part minimum (effectively no MOQ). Ponoko's ~$50/part is the one published single-part floor. OSH Cut has no anodize. Protolabs Network / RapidDirect sheet-aluminum skews to 5052/5754 — confirm 6061 sheet if required (5052 actually bends better).*
 
 **Recommended plan:** print everything first and fit it to the mower. Then quote only the parts worth having in metal
-(the steering brackets, mast clamps and e-stop pedestal) as **STEP at SendCutSend, Protolabs or Xometry**.
+(the rail anchors, mast clamps and e-stop pedestal) as **STEP at SendCutSend, Protolabs or Xometry**.
 
 ### 3c. What a shop needs to quote a CNC part
 1. **STEP (.step/.stp)** — the universal solid CAD format (exact surfaces/holes). IGES / Parasolid / native also fine. Instant platforms price + DFM-check from STEP alone.

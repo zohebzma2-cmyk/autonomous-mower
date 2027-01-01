@@ -25,11 +25,11 @@ FPS = 30
 
 BASE = ["body", "deck_shell", "deck_parts", "rims", "tyres_rear", "tyres_front", "casters", "seat", "controls",
         "tank", "engine", "accent", "letters"]
-RETRO = ["retro_brain", "retro_actuators", "retro_gps", "retro_lidar", "retro_camera", "retro_estop", "retro_sonar",
+RETRO = ["retro_brain", "retro_actuators", "retro_brackets", "retro_gps", "retro_lidar", "retro_camera", "retro_estop", "retro_sonar",
          "retro_display"]
 BAGGER = ["bagger_frame", "dump_act_body", "dump_act_rod", "bagger_chute", "chute_collar", "bagger_bins"]
 SPRAYER = ["sprayer_frame", "sprayer_tank"]
-EXPLODE = {"retro_brain": (0, 0, .62), "retro_display": (0, -.28, .86), "retro_actuators": (0, 0, .42), "retro_gps": (-.1, .25, .5),
+EXPLODE = {"retro_brain": (0, 0, .62), "retro_display": (0, -.28, .86), "retro_actuators": (0, 0, .42), "retro_brackets": (0, 0, .24), "retro_gps": (-.1, .25, .5),
            "retro_sonar": (.12, .25, .72), "retro_lidar": (.35, 0, .5), "retro_camera": (.62, 0, .22), "retro_estop": (0, -.4, .4),
            "blade0": (0, 0, -.0), "blade1": (0, 0, 0), "blade2": (0, 0, 0)}
 BIN_PIVOT = Vector((-1.110, 0, .440))
@@ -84,7 +84,7 @@ def build_materials():
     }
 
 
-GROUP_MAT = {"body": "paint", "deck_shell": "paint", "bagger_frame": "paint", "deck_parts": "powder", "rims": "rim",
+GROUP_MAT = {"body": "paint", "frame": "paint", "bars": "powder", "deck_shell": "paint", "bagger_frame": "paint", "deck_parts": "powder", "rims": "rim",
              "tyres_rear": "rubber", "tyres_front": "rubber", "casters": "powder", "seat": "vinyl", "controls": "plastic",
              "tank": "plastic", "engine": "engine", "accent": "yellow", "letters": "white", "blade": "steel", "chute": "plastic",
              "bagger_chute": "plastic", "bagger_bins": "plastic", "chute_collar": "alu", "dump_act_body": "act", "dump_act_rod": "steel", "boom_asm": "alu",
@@ -188,9 +188,11 @@ def main():
     setup(res, 32 if DRAFT else (28 if film else 256))
     M = build_materials()
     names = BASE + (RETRO if SHOT != "bare" else [])
-    names += BAGGER if SHOT == "dump" else BAGGER + SPRAYER + ["boom_asm"] if SHOT == "rig" else ["chute"]
+    names += BAGGER if SHOT == "dump" else BAGGER + ["boom_asm"] if SHOT == "rig" else SPRAYER + ["chute"] if SHOT == "tow" else ["chute"]   # never both: Gravely forbids towing with the bagger on
+    if SHOT == "steering":                                 # covers off, to show the actuator mount
+        names = ["frame", "bars", "retro_actuators", "retro_brackets"]
     ob = {n: load(n, M) for n in names}
-    for i in (-1, 0, 1):
+    for i in (-1, 0, 1) if SHOT != "steering" else ():
         b = load("blade", M); b.location = (DIMS["deck_x"] / 1000, i * DIMS["deck_w"] * .3 / 1000, .112)
         b.rotation_euler.z = math.radians(38 * i + 18); ob[f"blade{i + 1}"] = b
     stage()
@@ -226,7 +228,8 @@ def main():
     if not film:
         cams = {"hero": (-40, 17, 8.3, (.33, 0, .62), 80), "bare": (-38, 20, 6.6, ctr, 78), "rear": (-142, 20, 8.3, (.33, 0, .62), 80),
                 "side": (-90, 11, 8.2, (.33, 0, .62), 80), "front": (-8, 12, 8.3, (.33, 0, .62), 80), "top": (-90, 89.9, 7.6, (.33, 0, .3), 78),
-                "exploded": (-40, 15, 10.4, (.33, 0, .98), 80), "rig": (-52, 22, 10.2, (-.35, 0, .45), 80)}
+                "exploded": (-40, 15, 10.4, (.33, 0, .98), 80), "rig": (-52, 22, 9.4, (-.1, 0, .5), 80), "tow": (-52, 22, 10.8, (-.55, 0, .45), 80),
+                "steering": (-72, 18, 2.9, (.30, -.20, .47), 80)}
         az, el, dist, tg, lens = cams[SHOT]
         if SHOT == "exploded":
             pose_explode(1)

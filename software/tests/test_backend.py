@@ -489,10 +489,11 @@ def test_estop_kills_ignition_and_attachments():
 
 # ---------------------------------------------------------------- TPMS
 def test_tpms_warnings():
-    assert attachments.tpms_warnings({"rl": 12.0, "fl": 20.0}) == []
-    w = attachments.tpms_warnings({"rl": 8.0})
+    assert attachments.tpms_warnings({"rl": 10.0, "fl": 42.0}) == [], "inside Gravely's published range"
+    assert attachments.tpms_warnings({"fl": 20.0}), "the old 20 psi front nominal is half what Gravely asks for"
+    w = attachments.tpms_warnings({"rl": 7.0})
     assert w and "rear-left" in w[0] and "low" in w[0]
-    w = attachments.tpms_warnings({"fl": 27.0})
+    w = attachments.tpms_warnings({"fl": 55.0})
     assert w and "high" in w[0]
 
 # ---------------------------------------------------------------- bagger
@@ -536,6 +537,37 @@ def test_cannot_hitch_sprayer_or_run_mid_dump():
         assert not app.handle_command("blade", {"on": True})[0], st
         assert not app.handle_command("arm")[0], st
         assert app.handle_command("blade", {"on": False})[0], "blade OFF is never blocked"
+
+def test_gravely_rear_load_limits():
+    reset()
+    bag_on = {"bagger": {"attached": True}}; tow = {"sprayer": {"attached": True}}
+    assert safety.max_slope({}) == 15 and safety.max_slope(bag_on) == 10 and safety.max_slope(tow) == 10
+    assert safety.max_slope({"bagger": {"attached": False, "fitted": True}}) == 10, "real machine: no driver, still bolted on"
+    assert safety.evaluate({"roll": 12})[0] and not safety.evaluate({"roll": 12, **bag_on})[0]
+    ok, why = app.handle_command("sprayer", {"attached": True}); assert not ok and "bagger" in why, "no towing with the bagger on"
+    assert app.handle_command("bagger", {"fitted": False})[0]
+    assert app.S.snapshot()["slope_limit"] == 15
+    app.S.update(sprayer={**app.S.snapshot()["sprayer"], "tank_pct": 100.0})
+    ok, why = app.handle_command("sprayer", {"attached": True}); assert not ok and "too full" in why
+    app.S.update(sprayer={**app.S.snapshot()["sprayer"], "tank_pct": attachments.SPRAYER_MAX_FILL_PCT})
+    assert app.handle_command("sprayer", {"attached": True})[0] and app.S.snapshot()["slope_limit"] == 10
+    ok, why = app.handle_command("bagger", {"fitted": True, "counterweight": True}); assert not ok and "sprayer" in why
+    app.handle_command("sprayer", {"attached": False})
+    ok, why = app.handle_command("bagger", {"fitted": True}); assert not ok and "counterweight" in why
+    assert app.handle_command("bagger", {"fitted": True, "counterweight": True})[0]
+
+def test_live_hold_guard():
+    g = safety.HoldGuard(); s = {"armed": True, "mode": "AUTO", "roll": 18}
+    assert [g.step(s) for _ in range(2)] == [None, None] and "steep" in g.step(s), "holds on the 3rd bad sample"
+    assert g.step({**s, "roll": 2}) is None and g.step(s) is None, "one good sample resets it: a bump is not a slope"
+    for m in ("MANUAL", "HOLD"):
+        assert all(g.step({**s, "mode": m}) is None for _ in range(9)), "never takes the sticks from a person"
+
+def test_cannot_resume_on_steep_ground():
+    reset(); app.S.update(armed=True, mode="AUTO", roll=14.0)
+    ok, why = app.handle_command("resume"); assert not ok and "steep" in why
+    app.handle_command("bagger", {"fitted": False})
+    assert app.handle_command("resume")[0], "14 deg is allowed without the bagger"
 
 def test_dump_releases_chute_before_raising():
     bag, seen, _ = _run_dump(attachments.sim_chute)

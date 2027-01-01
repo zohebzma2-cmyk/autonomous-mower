@@ -5,15 +5,17 @@ Send a shop the part's **STEP** and its **drawing PDF**. Suppliers: `docs/SOURCI
 ## Before you order anything in metal
 - **These are designed as 3D prints and none has been fitted to a mower yet.** Print a part and try it on
   the machine before paying to have it cut.
-- **Measure the rail and the lap-bar tube first** (`docs/MEASURE.md`, rows 1 and 5). The four steering
-  brackets are sized from a sister machine's factory drawing and an assumed lap-bar diameter.
-- The steering brackets have had no stress analysis or load test.
+- **Measure the rail and the two handle bolts first** (`docs/MEASURE.md`, rows 4 and 5). The steering parts
+  are sized from Gravely's parts drawings, not from a machine.
+- The steering parts have been through a stress calculation (`sim/stress.py` in the repo) at the actuator's full
+  667 N: at least 4 times the strength needed in solid printed ASA, at least 2 times in the steel plate. That is a
+  calculation with ideal supports, not a load test. The lower anchor half was not analysed on its own.
 
 ## Specs for every part
-- **Material:** 6061-T6 aluminium
+- **Material:** 6061-T6 aluminium. **Except the handle plate: 1/4" (6.35 mm) mild steel, A36 or better**
 - **General tolerance:** ISO 2768-m
-- **Finish:** clear anodize (type II)
-- **Process:** CNC milled. No part here is a plain flat plate, so none can be laser cut from an outline.
+- **Finish:** clear anodize (type II); zinc plate or powder coat on the steel plate
+- **Process:** CNC milled. Only the handle plate is flat: laser or waterjet cut it.
 - **Holes:** clearance holes unless the note says to tap them. Mark the tapped ones on the order.
 
 ## Parts
@@ -21,10 +23,9 @@ Sizes in mm. "Better printed" means metal gains nothing or gets in the way.
 
 | Part | STEP | Size (X × Y × Z) | Qty | Notes |
 |---|---|---|---|---|
-| Frame-rail anchor (lower) | `step/PRINT_rail_anchor_bottom.step` | 86.7 × 45.4 × 60.0 | 2 | **Measure first.** Fits a 38.1 × 76.2 mm rail taken from a factory drawing; caliper yours |
-| Frame-rail anchor (upper) | `step/PRINT_rail_anchor_top.step` | 117.6 × 93.1 × 60.0 | 2 | **Measure first.** Fits the same 38.1 × 76.2 mm rail; carries the actuator's rear pin |
-| Lap-bar yoke (lower) | `step/PRINT_lapbar_yoke_bottom.step` | 46.2 × 66.0 × 24.0 | 2 | **Measure first.** Clamps the lap-bar tube; caliper its diameter in two directions |
-| Lap-bar yoke (upper) | `step/PRINT_lapbar_yoke_top.step` | 19.9 × 66.0 × 24.0 | 2 | **Measure first.** Other half of the lap-bar clamp; caliper the tube first |
+| Frame-rail anchor (lower) | `step/PRINT_rail_anchor_bottom.step` | 102.7 × 53.4 × 60.0 | 2 | **Measure first.** Fits a 38.1 × 76.2 mm rail taken from a factory drawing; caliper yours |
+| Frame-rail anchor (upper) | `step/PRINT_rail_anchor_top.step` | 137.0 × 107.1 × 60.0 | 2 | **Measure first.** Fits the same 38.1 × 76.2 mm rail; carries the actuator's rear pin |
+| Handle plate | `step/PRINT_lapbar_plate.step` | 59.0 × 169.2 × 6.3 | 2 | **Steel. Measure first.** Goes under the two 3/8-16 handle nuts; needs 1 1/4" long carriage bolts. Check the bolt spacing (17 to 20 mm expected). Same part both sides |
 | GPS mast clamp A | `step/PRINT_gps_clamp_a.step` | 104.0 × 57.6 × 50.0 | 1 | Tap the Ø3.3 mast-screw hole M4 |
 | GPS mast clamp B | `step/PRINT_gps_clamp_b.step` | 104.0 × 37.6 × 50.0 | 1 | Clearance holes, no threads |
 | GPS antenna plate | `step/PRINT_gps_top_plate.step` | 96.0 × 96.0 × 24.0 | 1 | Tap the Ø3.3 mast-screw hole M4. The dual-antenna option uses other parts, not a second one |

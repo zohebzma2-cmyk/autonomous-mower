@@ -26,7 +26,7 @@ GROUPS = [
      ["equipment_plate", "upper_shelf", "box_foot", "relay_box", "relay_lid",
       "estop_pedestal_a", "estop_pedestal_b", "estop_face", "badge"]),
     ("Weekend 2 — steering (the actuator kit)",
-     ["lapbar_yoke_bottom", "lapbar_yoke_top", "rail_anchor_bottom", "rail_anchor_top",
+     ["rail_anchor_bottom", "rail_anchor_top",
       "throttle_servo_bracket"]),
     ("Weekend 3 — sensors (masts + mounts)",
      ["gps_clamp_a", "gps_clamp_b", "gps_top_plate", "lidar_base_a", "lidar_base_b",
@@ -40,7 +40,7 @@ GROUPS = [
     ("Upgrade — dual-antenna RTK heading (moving baseline)",
      ["baseline_tee", "baseline_ant_plate"]),
 ]
-QTY = {"box_foot": 4, "lapbar_yoke_bottom": 2, "lapbar_yoke_top": 2, "rail_anchor_bottom": 2, "rail_anchor_top": 2,
+QTY = {"box_foot": 4, "rail_anchor_bottom": 2, "rail_anchor_top": 2,
        "dump_clevis": 2, "display_brace": 2, "baseline_ant_plate": 2}
 
 def stl_volume_mm3(path):

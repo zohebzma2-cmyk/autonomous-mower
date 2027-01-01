@@ -12,8 +12,9 @@ import trimesh
 from model import dims, mjcf
 
 WHEELS = {"tyres_rear", "tyres_front", "casters", "rims"}
-COL = {"red": {"body", "deck_shell"}, "alu": {"boom_asm", "retro_gps", "retro_brain", "retro_lidar", "retro_actuators", "retro_display"}}
-SKIP = {"bagger_frame", "bagger_bins", "bagger_chute", "chute_collar", "boom_asm", "sprayer_frame", "sprayer_tank", "blade", "letters"}
+COL = {"red": {"body", "deck_shell"}, "alu": {"boom_asm", "retro_gps", "retro_brain", "retro_lidar", "retro_actuators", "retro_brackets", "retro_display"}}
+SKIP = {"bagger_frame", "bagger_bins", "bagger_chute", "chute_collar", "boom_asm", "sprayer_frame", "sprayer_tank", "blade", "letters",
+        "dump_act_body", "dump_act_rod", "frame", "bars"}              # frame and bars repeat what "body" already has
 
 log, groups, out = sys.argv[1:4]
 speed = float(sys.argv[sys.argv.index("--speed") + 1]) if "--speed" in sys.argv else 4.0

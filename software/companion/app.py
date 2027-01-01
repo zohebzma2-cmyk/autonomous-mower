@@ -50,10 +50,10 @@ class State:
             engine_hours=0.0, oil_due_h=None, blade_due_h=None,  # maintenance counters
             weather=None,                                        # {temp_c, precip_prob} when --weather
             engine="run", engine_rpm=2800, choke=0.0,            # ignition state machine (off|crank|run)
-            tires={"rl": 12.1, "rr": 11.9, "fl": 20.2, "fr": 19.8}, tire_warnings=[],   # TPMS (psi)
+            tires={"rl": 10.1, "rr": 9.9, "fl": 42.2, "fr": 41.8}, tire_warnings=[],   # TPMS (psi)
             bagger={"attached": True, "fill_pct": 0.0, "state": "idle", "chute": "latched"},   # power bagger
             boom={"angle": 0.0, "blower": False, "trimmer": False},                     # blower/trimmer boom
-            sprayer={"attached": False, "tank_pct": 100.0, "pump_duty": 0.0, "spraying": False, "applied_l": 0.0},
+            sprayer={"attached": False, "tank_pct": attachments.SPRAYER_MAX_FILL_PCT, "pump_duty": 0.0, "spraying": False, "applied_l": 0.0},
             msg="sim: ready",
         )
         self.d.update(_load_fence())               # restore a persisted fence
@@ -61,7 +61,9 @@ class State:
 
     def snapshot(self):
         with self.lock:
-            return dict(self.d)
+            d = dict(self.d)
+        d["slope_limit"] = safety.max_slope(d)     # 15 deg, or 10 with the bagger on / a trailer hitched
+        return d
 
     def update(self, **kw):
         with self.lock:
@@ -255,6 +257,15 @@ def handle_command(cmd, args=None):
         S.update(bagger={**d["bagger"], "state": "releasing", "t": 0.0, "open_s": 0.0},
                  msg="bagger: releasing chute")
         return True, "dumping"
+    if cmd == "bagger":                            # operator declares it fitted / removed
+        fitted = bool((args or {}).get("fitted"))
+        ok, why = attachments.can_set_bagger(d, fitted, bool((args or {}).get("counterweight")))
+        if not ok:
+            return False, why
+        bag = {**d["bagger"], "fitted": fitted}
+        bag["attached"] = fitted and bag.get("driver", True)
+        S.update(bagger=bag, msg="bagger fitted, slope limit 10°" if fitted else "bagger removed")
+        return True, "bagger"
     if cmd == "boom":
         b = dict(d["boom"])
         if "angle" in (args or {}):
@@ -290,6 +301,10 @@ def handle_command(cmd, args=None):
         return True, "sprayer"
     if cmd in ("arm", "start", "resume", "run_route") or (cmd == "blade" and (args or {}).get("on")):
         ok, why = attachments.can_run_with_bagger(d)      # bins down + chute latched
+        if not ok:
+            return False, why
+    if cmd in ("start", "resume", "run_route"):
+        ok, why = safety.can_arm(d)                       # never resume onto ground we just held for
         if not ok:
             return False, why
     if cmd == "arm":
@@ -677,18 +692,21 @@ def main():
         print(f"[companion] REPLAY mode <- {args.replay}")
     elif args.mav:
         # Real / SITL path lives in mav.py — kept optional so --sim runs dependency-free.
+        # Never fall back to the simulator here: it would show made-up sensor values on a real mower.
         try:
-            from mav import run_mavlink
-            threading.Thread(target=run_mavlink, args=(args.mav, S, handle_command),
-                             daemon=True).start()
-            threading.Thread(target=ignition_loop, daemon=True).start()
-            # No bagger driver yet: nothing would advance the dump cycle or read the chute switch,
-            # so report it as not fitted instead of starting a cycle that can never finish.
-            S.update(bagger={**S.snapshot()["bagger"], "attached": False})
-            print(f"[companion] MAVLink mode → {args.mav}")
-        except Exception as e:
-            print(f"[companion] MAVLink unavailable ({e}); falling back to sim")
-            threading.Thread(target=sim_loop, daemon=True).start()
+            import pymavlink  # noqa: F401
+        except ImportError:
+            raise SystemExit("[companion] --mav needs pymavlink: pip install pymavlink")
+        from mav import run_mavlink
+        S.update(connected=False, msg=f"waiting for the autopilot on {args.mav}")
+        threading.Thread(target=run_mavlink, args=(args.mav, S, handle_command),
+                         daemon=True).start()
+        threading.Thread(target=ignition_loop, daemon=True).start()
+        # No bagger driver yet: nothing would advance the dump cycle or read the chute switch,
+        # so report it as not fitted instead of starting a cycle that can never finish.
+        # It may still be bolted on, so the 10 deg limit stays until the operator says it is off.
+        S.update(bagger={**S.snapshot()["bagger"], "attached": False, "driver": False, "fitted": True})
+        print(f"[companion] MAVLink mode → {args.mav}")
     else:
         threading.Thread(target=sim_loop, daemon=True).start()
         print("[companion] SIM mode (no hardware)")
@@ -698,8 +716,9 @@ def main():
         print("[companion] weather gate armed (open-meteo)")
 
     # camera-AI vision loop (sim detector unless a Hailo .hef is supplied)
-    threading.Thread(target=vision.run_vision,
-                     args=(S, vision.make_detector(args.vision_hef)), daemon=True).start()
+    detector = vision.make_detector(args.vision_hef)
+    S.update(obstacle_live=detector.name != "sim")      # mav.py must not hold for made-up obstacles
+    threading.Thread(target=vision.run_vision, args=(S, detector), daemon=True).start()
 
     srv = ThreadingHTTPServer(("0.0.0.0", args.port), H)
     print(f"[companion] open  http://localhost:{args.port}/   (on iPad: http://<this-mac-LAN-ip>:{args.port}/ )")

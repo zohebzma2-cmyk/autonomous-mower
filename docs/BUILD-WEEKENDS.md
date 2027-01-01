@@ -9,7 +9,7 @@ Finish with: a box that boots, gets RTK-fixed, and serves the UI on your iPad.
 
 ## Weekend 2 — steering + kill chain (machine, blades stay off)
 Have: weekend-2 prints, both actuators, ESP32, BTS7960s, e-stop, relays, marine wire.
-Do: WIRING.md kill chain FIRST and prove it with a meter; then lap-bar clamps + rail anchors; ESP32 loop on stands.
+Do: WIRING.md kill chain FIRST and prove it with a meter; then handle plates + rail anchors; ESP32 loop on stands.
 Finish with: bars that center themselves and a mushroom that kills everything. **Jack stands mandatory.**
 
 ## Weekend 3 — sensors + first auto (open area)

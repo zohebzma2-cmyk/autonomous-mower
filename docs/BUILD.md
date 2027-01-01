@@ -2,7 +2,7 @@
 
 **Machine (confirmed):** Gravely **ZT X 52, ~2021, Kohler** (residential seated ZTR, twin lap bars) —
 24 hp **Kohler 7000 Pro Twin** (725 cc), **electric PTO clutch** (Ogura GT, 12 V, relay-switched ✓),
-Hydro-Gear EZT/ZT-2200 transaxles, 11-ga 52″ fabricated deck, 695 lb, **no factory ROPS**. → The PTO relay
+Hydro-Gear EZT transaxles, 11-ga 52″ fabricated deck, 615 lb, **no factory ROPS**. → The PTO relay
 design is correct; the engine brand is irrelevant to us (throttle servo + ignition-kill are brand-agnostic);
 the GPS mast mounts to the **seat-frame upright / fabricated square post** (no roll-bar to clamp).
 **Goal:** a seat-mountable retrofit that makes a gas ZTR drive itself, with GPS + LiDAR + camera + AI, trainable by driving it once, reproducible on any zero-turn by re-measuring a handful of dimensions.
@@ -56,8 +56,10 @@ A 52" deck spins ~3 lb of steel at ~18,000 fpm tip speed. An autonomous bug here
 
 - **Actuators:** 2× 12 V linear actuators, **100 mm (4″) stroke**, **position-feedback pot**. Reference unit = **Progressive Automations PA-14P** (exact CAD dims in `params.scad`): body Ø38.1 mm, retracted 241.6 / extended 343.2 mm pin-to-pin, **1/4″ (6.35 mm) clevis pin both ends**, 6-pin Molex feedback (0–10 kΩ).
   **⚠ Weatherproofing gap:** the genuine PA-14P is **IP54 (splash only), NOT IP66** — for an outdoor mower add a **rubber rod boot + a shield over the rod/gland**, or source a true IP66 actuator. (The Amazon listing claims "IP65/169 lb"; PA-14P 4″ datasheet is 35–150 lb / IP54 — verify the actual unit on arrival.)
-  **Force:** a hydrostatic lap bar + return-to-neutral spring needs ~**100–220 N**; the 150 lb (≈667 N) SKU works out at about 253 N at the clamp height with the mounts as drawn (87 mm moment arm, 2.3 s neutral to full; `sim/linkage.py`). That depends on the rail and pivot heights, so check yours first. Do not use hobby micro-actuators (Actuonix L16). Confirm force on YOUR machine with a fish scale.
-- **Linkage:** the printed `lapbar_yoke` clamps the bar; a clevis + pushrod ties to the actuator rod. The actuator body anchors to the frame rail via the printed `rail_anchor`, whose clevis sits 60 mm outboard so the actuator runs between the steering pod and the console. The yoke takes 3× M5, the anchor 4× M6 plus a safety bolt into the drilled rail. **Drill the lap bar and add a through-pin** — a clamp alone can creep under vibration.
+  **Force:** a hydrostatic lap bar + return-to-neutral spring needs ~**100–220 N**; the 150 lb (≈667 N) SKU works out at about 258 N at the handle bolts with the mounts as drawn (79 mm moment arm, 2.4 s neutral to full; `sim/linkage.py`). That depends on the rail and pivot heights, so check yours first. The 110 lb version is twice as fast but gives about 190 N: only if your fish scale says that is enough. Do not use hobby micro-actuators (Actuonix L16). Confirm force on YOUR machine with a fish scale.
+- **Linkage:** a ¼″ steel **handle plate** goes under the two 3/8-16 nuts that hold each handle to its arm (outboard side). Swap the stock ¾″ carriage bolts for 1¼″ grade 5. Nothing is drilled. The actuator's rod end bolts to the plate's lower hole with a ¼ × 1¾″ grade 8 bolt and a locknut. The actuator's rear eye sits in the printed `rail_anchor`, clamped to the frame rail just ahead of the seat crossbar: 4× M6 × 50, one safety bolt into the drilled rail, a ¼ × 2¾″ grade 8 pin. **Mount the actuator with its motor on top**, or it hits the anchor.
+- **Strength:** at the actuator's full 667 N the anchor is at least 4× inside the strength of solid printed ASA and the plate at least 2× inside yield (`sim/stress.py`). That is a calculation, not a load test: infill, creep, heat and fatigue are not in it. Pull-test before driving.
+- **Getting on and driving by hand:** the bars swing outward to let you on, and the actuators hold them in. Pull the two rod-end pins first.
 - **Closed loop:** the feedback pot tells the FC the true lever position → ArduPilot servo output drives the H-bridge until position matches command. Calibrate full-fwd / neutral / full-rev endpoints in Mission Planner.
 - **Neutral safety:** spring return + actuator default-to-center; on power loss the bars must fall to neutral (machine coasts to stop), never stick in gear. Verify this mechanically. The PA-14P is screw-driven and is expected to hold position unpowered, so the return spring may not be able to move the bar: treat a powered-down actuator as a bar stuck where it was, and rely on the e-stop's ignition kill, until tested.
 
@@ -130,7 +132,7 @@ All three ride on the same hardware; build them in order.
 | Part | File | Pieces | Notes |
 |------|------|--------|-------|
 | Equipment plate + shelf + feet | `enclosure.scad` | 1+1+4 | inside the IP65 box |
-| Lap-bar yokes | `actuator_brackets.scad` | 2×(top+bottom) | **load-bearing — 4 walls, ≥40% infill** |
+| Handle plates | `actuator_brackets.scad` | 2 | **¼″ steel, cut, not printed** |
 | Frame-rail anchors | `actuator_brackets.scad` | 2×(top+bottom) | load-bearing |
 | GPS clamp + mast socket + top plate | `gps_mast.scad` | 3 | + user-supplied 20 mm tube |
 | LiDAR base + 2 mast sections + top plate | `lidar_mount.scad` | 5 | truss mast, bolt-together |
@@ -144,7 +146,7 @@ Print settings: ASA/PETG, 0.2 mm, 3–4 walls, 25–40% infill, brim on tall par
 ## 10. Adapting to ANY zero-turn
 
 Open `cad/params.scad` → **SECTION 1** and re-measure these on the target machine:
-`LAP_BAR_TUBE_OD`, oval flags, `LAP_BAR_SPACING`, `LAP_BAR_TRAVEL`, `LAP_BAR_CLAMP_HEIGHT`, `FRAME_TUBE_W/H`, `SEAT_WIDTH/DEPTH`, `THROTTLE_LEVER_*`. Re-render, re-slice. Everything else is derived. That's the whole port from a Gravely to a Toro/Bad Boy/Spartan/Ferris/Scag.
+`LAP_BAR_SPACING`, `LAP_BAR_TRAVEL`, `LAP_BAR_CLAMP_HEIGHT`, `HANDLE_BOLT_GAP`, `FRAME_TUBE_W/H`, `SEAT_WIDTH/DEPTH`, `THROTTLE_LEVER_*`. Re-render, re-slice. Everything else is derived. The handle plate fits levers whose handle is bolted on with two bolts; a one-piece bar needs its own clamp. That's the whole port from a Gravely to a Toro/Bad Boy/Spartan/Ferris/Scag.
 
 ---
 

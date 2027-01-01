@@ -19,7 +19,7 @@ from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
 L, W, H = 1968.0, 1610.0, 1039.0                 # published, 915256
-REAR, FRONT = (508.0, 254.0), (279.4, 165.1)     # 20x10-8, 11x6.5 (manual table)
+REAR, FRONT = (508.0, 254.0), (279.4, 152.4)     # 20x10-8, 11x6-5 (the manual table misprints 11 x 6.5)
 
 # X forward, Y left, Z up, origin on the ground under the rear axle.
 PAIRS = {                                        # name: (right-side pixel, left-side pixel)

@@ -15,8 +15,19 @@ This is the *software* interlock layer; it sits ON TOP of the hardware kill chai
 from __future__ import annotations
 
 # --- incline (rollover) ---
-MAX_SLOPE_DEG  = 15.0     # refuse to move above this — ZTR side-slope rating / rollover risk
-WARN_SLOPE_DEG = 12.0     # caution band (still moves, UI warns)
+MAX_SLOPE_DEG  = 15.0     # Gravely operator's manual 05278700B: never operate on slopes over 15 deg
+REAR_LOAD_MAX_SLOPE_DEG = 10.0   # Gravely bagger + hitch manual 09688000B: 10 deg with the kit in use
+WARN_BAND_DEG  = 3.0      # caution band below the limit (still moves, UI warns)
+HOLD_SAMPLES   = 3        # consecutive bad IMU samples before a live hold (0.6 s at 5 Hz: a bump is not a slope)
+
+def rear_load(s: dict) -> bool:
+    """True when a bagger is on the machine or a trailer is on the hitch. `fitted` is what the
+    operator declared; `attached` only says the companion can drive the bagger's dump cycle."""
+    bag = s.get("bagger") or {}
+    return bool(bag.get("fitted", bag.get("attached")) or (s.get("sprayer") or {}).get("attached"))
+
+def max_slope(s: dict) -> float:
+    return REAR_LOAD_MAX_SLOPE_DEG if rear_load(s) else MAX_SLOPE_DEG
 
 # --- overhead clearance (tree limbs) ---
 # The tallest point of the machine is the GPS mast/antenna. Stop before a branch
@@ -91,8 +102,8 @@ def evaluate(s: dict) -> tuple:
     if fence_breach(s):
         return False, "outside geofence — holding"
     slope = slope_of(s.get("roll"), s.get("pitch"))
-    if slope > MAX_SLOPE_DEG:
-        return False, f"too steep ({slope:.0f}°) — rollover risk"
+    if slope > max_slope(s):
+        return False, f"too steep ({slope:.0f}°, limit {max_slope(s):.0f}°) — rollover risk"
     oh = s.get("overhead_m")
     if oh is not None and oh < MIN_OVERHEAD_M:
         return False, f"low branch ({oh:.1f} m) — mast clearance"
@@ -103,11 +114,20 @@ def evaluate(s: dict) -> tuple:
 def can_arm(s: dict) -> tuple:
     """Refuse to arm while already on a dangerous slope."""
     slope = slope_of(s.get("roll"), s.get("pitch"))
-    if slope > MAX_SLOPE_DEG:
-        return False, f"on a {slope:.0f}° slope — too steep to arm"
+    if slope > max_slope(s):
+        return False, f"on a {slope:.0f}° slope — too steep to arm (limit {max_slope(s):.0f}°)"
     return True, None
 
-def slope_band(roll: float | None, pitch: float | None) -> str:
-    """UI helper: 'ok' | 'warn' | 'bad'."""
-    slope = slope_of(roll, pitch)
-    return "bad" if slope > MAX_SLOPE_DEG else ("warn" if slope >= WARN_SLOPE_DEG else "ok")
+class HoldGuard:
+    """Live gate for a real autopilot: call step() on every IMU sample. Returns a reason when the
+    machine is driving itself and has been out of limits for HOLD_SAMPLES in a row, else None."""
+    def __init__(self) -> None:
+        self.bad = 0
+
+    def step(self, s: dict) -> str | None:
+        if not s.get("armed") or s.get("mode") not in ("AUTO", "GUIDED"):
+            self.bad = 0                       # a human on the sticks keeps control
+            return None
+        ok, why = evaluate(s)
+        self.bad = 0 if ok else self.bad + 1
+        return why if self.bad >= HOLD_SAMPLES else None

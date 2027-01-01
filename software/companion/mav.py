@@ -12,7 +12,7 @@ safety override are wired as TODOs against the same command surface.
 """
 import time
 
-from safety import slope_of
+from safety import HoldGuard, slope_of
 
 # ArduPilot Rover mode numbers (custom_mode)
 ROVER_MODES = {"MANUAL": 0, "HOLD": 4, "AUTO": 10, "GUIDED": 15, "RTL": 11}
@@ -160,6 +160,7 @@ def run_mavlink(endpoint, S, _handle_command):
     S.mav_cmd = cmd     # app.py can route POSTs here when in --mav mode (TODO hook)
 
     # ---- telemetry pump ----
+    guard = HoldGuard()
     while True:
         msg = m.recv_match(blocking=True, timeout=5)
         if msg is None:
@@ -180,6 +181,15 @@ def run_mavlink(endpoint, S, _handle_command):
             import math
             roll, pitch = round(math.degrees(msg.roll), 1), round(math.degrees(msg.pitch), 1)
             S.update(roll=roll, pitch=pitch, slope=slope_of(roll, pitch))
+            # Live hold. Only inputs with a real sensor behind them count: the IMU always, the camera
+            # when a Hailo model runs. The overhead sonar has no driver yet, so it is left out.
+            # The geofence is the autopilot's own (uploaded by the "fence" command).
+            snap = S.snapshot()
+            why = guard.step({**snap, "overhead_m": None, "fence_enabled": False,
+                              "obstacle": snap.get("obstacle") and snap.get("obstacle_live")})
+            if why:
+                set_mode("HOLD")
+                S.update(mission="idle", msg=f"HOLD: {why}")
         elif t == "VFR_HUD":
             S.update(speed=round(msg.groundspeed, 1))
         elif t == "SYS_STATUS":

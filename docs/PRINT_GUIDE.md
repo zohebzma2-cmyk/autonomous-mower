@@ -1,7 +1,7 @@
 # Print Guide — every part, brim-ready
 
 Printer: **FlashForge Adventurer 3** (150×150×150 mm) · Slicer: **FlashPrint 5**
-All 42 parts fit the bed (see `cad/stl/MANIFEST.csv`). Two ways to get a brim on every part:
+All 40 printed parts fit the bed (see `cad/stl/MANIFEST.csv`). Two ways to get a brim on every part:
 
 - **Easiest — use the brim-baked STLs in `cad/stl/brim/`.** Each already has a one-layer brim welded on. Print these with **slicer brim OFF** (don't double up). Peel the brim off after printing.
 - **Or — print the plain STLs in `cad/stl/` and enable FlashPrint's brim:** Expert mode → *Additions* → **Brim** on, width = the value in the table below, **Raft off**.
@@ -24,8 +24,6 @@ All 42 parts fit the bed (see `cad/stl/MANIFEST.csv`). Two ways to get a brim on
 | upper_shelf | 1 | plate flat, standoffs up | 5 | no | PETG | 3 / 25% |
 | box_foot | 4 | base pad down | 5 | no | PETG | 3 / 30% |
 | **Actuator brackets — STRUCTURAL** |||||||
-| lapbar_yoke_bottom | 2 | as exported, clevis plates standing | 6 | no | **ASA** | **4 / 40%** |
-| lapbar_yoke_top | 2 | as exported | 6 | no | **ASA** | **4 / 40%** |
 | rail_anchor_bottom | 2 | as exported, standing on its end | 6 | no | **ASA** | **4 / 40%** |
 | rail_anchor_top | 2 | as exported, standing on its end | 6 | no | **ASA** | **4 / 40%** |
 | **GPS mast** |||||||
@@ -62,7 +60,7 @@ All 42 parts fit the bed (see `cad/stl/MANIFEST.csv`). Two ways to get a brim on
 
 ## Batching (fit several per bed job)
 The Adventurer 3 bed is 150 mm, so you can gang small parts. Suggested plates (leave ~8 mm between parts; each part keeps its own brim):
-- **Plate A (ASA):** lapbar_yoke ×4 (both halves ×2 sides) + rail_anchor ×4 — print the steering set together.
+- **Plate A (ASA):** rail_anchor ×4. The handle plate (`lapbar_plate`) is cut from ¼″ steel, not printed.
 - **Plate B (ASA):** gps_clamp_a + gps_clamp_b + lidar_base_a + lidar_base_b; gps_top_plate (Ø96) prints on its own or with the camera parts.
 - **Plate C (ASA, tall — print alone or pairs):** lidar_mast_lower + lidar_mast_upper (both 112 mm; OK side by side).
 - **Plate D (ASA):** estop_pedestal_a (TALL — alone), then pedestal_b + face + relay_box + relay_lid + throttle_servo_bracket as a second job.
@@ -76,4 +74,4 @@ The Adventurer 3 bed is 150 mm, so you can gang small parts. Suggested plates (l
 3. Masts + sensors (Plates B, C) once drive works.
 4. Controls/safety (Plate D) — but the **e-stop hardware itself goes in from day one** even before its pretty pedestal is printed.
 
-> Reminder from `docs/BUILD.md`: the lap-bar yokes and rail anchors are load-bearing — ASA, 4 walls, ≥40% infill, and a through-pin on final install. A brim alone won't save an under-built structural part.
+> Reminder from `docs/BUILD.md`: the rail anchors are load-bearing: ASA, 4 walls, ≥40% infill, and the safety bolt into the rail on final install. Never print the handle plate: it is steel. A brim alone won't save an under-built structural part.

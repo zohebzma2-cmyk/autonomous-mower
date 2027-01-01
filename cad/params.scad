@@ -23,9 +23,9 @@ $fn = $preview ? 48 : 120;
 //  >>> THESE ARE THE ONLY NUMBERS YOU MUST RE-MEASURE PER MACHINE <<<
 //  CONFIRMED machine: Gravely ZT X 52, ~2021, KOHLER engine (model 915256/918010-class).
 //    PTO = ELECTRIC clutch (Ogura GT, 12V, relay-switched) -> our design is correct.
-//    24 hp Kohler 7000 Pro Twin (725cc); Hydro-Gear EZT / ZT-2200 transaxles; 7 mph fwd.
+//    24 hp Kohler 7000 Pro Twin (725cc); Hydro-Gear EZT transaxles; 7 mph fwd.
 //    deck 52"=1321mm 11-ga fabricated; rear 20x10-8 (508mm); front 11x6-5 (279mm);
-//    weight 615 lb; overall (KOHLER model 915256) L 77.5"/1968 · W 63.4"/1610 · H 40.9"/1039.
+//    weight 615 lb; published (KOHLER model 915256) L 77.5"/1968 · W 63.4"/1610 · H 40.9"/1039.
 //    (the 695 lb / 74.5x55.6 numbers belong to the Kawasaki 918011 variant — NOT this machine.)
 //    lap bars = ROUND tubular steel; return-to-neutral is SPRING/DAMPER loaded
 //    -> actuator must overcome a centering force (the 169-lbf unit is ample).
@@ -51,7 +51,7 @@ LAP_BAR_SPACING      = 672;    // [MEASURE] est. 672 +/-40 from the manual figur
 LAP_BAR_TRAVEL       = 90;     // [MEASURE] typical 70-110 mm
 
 // Height of the clamp point above the frame rail the actuator anchors to.
-LAP_BAR_CLAMP_HEIGHT = 230;    // [MEASURE]
+LAP_BAR_CLAMP_HEIGHT = 205;    // [MEASURE] lever pivot up to midway between the two handle bolts: 192-212 off the parts drawing
 
 // --- Frame anchor rail (where the actuator's fixed end bolts down) ---
 FRAME_TUBE_W         = 38.1;   // [MEASURE] 1.5" wide, off the parts-manual drawing (was a 2" square guess)
@@ -152,13 +152,19 @@ ESTOP_BEZEL_DIA = 40;
 //   Force SKUs (35/50/75/110/150 lb) share ONE body, so these bracket dims hold for any.
 ACT_BODY_DIA   = 38.1;  // motor/gearbox section Ø1.50" (barrel tube is Ø29.7)
 ACT_STROKE     = 100;   // 4" stroke
-ACT_CLEVIS_W   = 12;    // clevis tang slot
+ACT_REAR_W     = 17.8;  // rear eye, 0.70" square, hole 0.40" from the gearbox face
+ACT_ROD_W      = 19.8;  // rod end, 0.78" round
 ACT_CLEVIS_PIN = 6.35;  // 1/4" clevis pin (eye hole Ø0.25")
 ACT_RETRACTED_L= 241.6; // pin-to-pin retracted (4" stroke); extended 343.2
 // Where the printed brackets hold the actuator pins (shared by brackets, assembly and sim)
-YOKE_PIN_X     = 36;    // yoke pin behind the lap-bar axis
-ANCHOR_PIN_H   = 44;    // rail-anchor pin above the top of the rail
+YOKE_PIN_X     = 24;    // actuator pin behind the lap-bar axis
+LAP_PIN_R      = 80;    // [DESIGN] actuator pin above the lever pivot: higher is stronger but slower
+HANDLE_BOLT_GAP= 18.5;  // [MEASURE] between the two 3/8-16 handle bolts: 17-20 off the parts drawing
+LAP_PLATE_T    = 6.35;  // 1/4" steel plate
+LAP_PLATE_Y    = 6.5;   // plate's inner face outboard of the lap-bar axis; shim with washers to line the actuator up
+ANCHOR_PIN_H   = 58;    // rail-anchor pin above the top of the rail
 ANCHOR_PIN_Y   = 60;    // rail-anchor pin outboard of the rail centre
+ANCHOR_PIN_X   = 21;    // rail-anchor pin ahead of the anchor's rear end
 
 // ============================================================================
 //  SECTION 3 — ENCLOSURE (the seat-mounted weatherproof "brain box")

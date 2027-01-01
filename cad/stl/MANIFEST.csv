@@ -2,10 +2,9 @@ part,stl,bbox_x,bbox_y,bbox_z,fits_145
 PRINT_box_foot,stl/PRINT_box_foot.stl,40.0,40.0,26.0,YES
 PRINT_equipment_plate,stl/PRINT_equipment_plate.stl,140.0,140.0,38.0,YES
 PRINT_upper_shelf,stl/PRINT_upper_shelf.stl,124.0,124.0,10.0,YES
-PRINT_lapbar_yoke_bottom,stl/PRINT_lapbar_yoke_bottom.stl,46.2,66.0,24.0,YES
-PRINT_lapbar_yoke_top,stl/PRINT_lapbar_yoke_top.stl,19.9,66.0,24.0,YES
-PRINT_rail_anchor_bottom,stl/PRINT_rail_anchor_bottom.stl,86.7,45.4,60.0,YES
-PRINT_rail_anchor_top,stl/PRINT_rail_anchor_top.stl,117.6,93.1,60.0,YES
+PRINT_lapbar_plate,stl/PRINT_lapbar_plate.stl,59.0,169.2,6.3,STEEL
+PRINT_rail_anchor_bottom,stl/PRINT_rail_anchor_bottom.stl,102.7,53.4,60.0,YES
+PRINT_rail_anchor_top,stl/PRINT_rail_anchor_top.stl,137.0,107.1,60.0,YES
 PRINT_gps_clamp_a,stl/PRINT_gps_clamp_a.stl,104.0,57.6,50.0,YES
 PRINT_gps_clamp_b,stl/PRINT_gps_clamp_b.stl,104.0,37.6,50.0,YES
 PRINT_gps_top_plate,stl/PRINT_gps_top_plate.stl,96.0,96.0,24.0,YES

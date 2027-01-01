@@ -17,21 +17,23 @@ CAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cad")
 PARTS = {
     "frame": "mower_frame();", "panels": "mower_engine();", "tub": "mower_footdeck();", "consoles": "mower_fenders();",
     "engine": "mower_engine_detail();", "seat": "mower_seat(); mower_seatframe();", "dash": "mower_dash();", "tank": "mower_fueltanks();",
-    "bars": "mower_lapbar(1,0); mower_lapbar(-1,0);", "bars_fwd": "mower_lapbar(1,11.3); mower_lapbar(-1,11.3);",
-    "bars_rev": "mower_lapbar(1,-11.3); mower_lapbar(-1,-11.3);", "casters": "mower_casters();", "deck": "mower_deck(); mower_deck_details();",
+    "bars": "mower_lapbar(1,0); mower_lapbar(-1,0);", "bars_fwd": "mower_lapbar(1,12.7); mower_lapbar(-1,12.7);",
+    "bars_rev": "mower_lapbar(1,-12.7); mower_lapbar(-1,-12.7);", "casters": "mower_casters();", "deck": "mower_deck(); mower_deck_details();",
     "tyres": "$fn=48; both() { translate([0,M_REAR_TRACK/2,M_REAR_WHEEL_D/2]) mower_wheel(M_REAR_WHEEL_D,M_REAR_WHEEL_W);"
              " translate([M_WHEELBASE,M_CASTER_TRACK/2,M_FRONT_CASTER_D/2]) mower_wheel(M_FRONT_CASTER_D,M_FRONT_CASTER_W); }",
-    "actuators": "handed() retro_actuators();", "gps": "handed() retro_gps();", "lidar": "handed() { retro_lidar(); retro_camera(); }",
+    "actuators": "handed() retro_actuators();", "anchors": "handed() retro_rail_anchors();", "plates": "handed() retro_handle_plates();",
+    "plates_fwd": "handed() retro_handle_plates(12.7);", "plates_rev": "handed() retro_handle_plates(-12.7);", "gps": "handed() retro_gps();", "lidar": "handed() { retro_lidar(); retro_camera(); }",
     "brain": "handed() { retro_brain(); retro_display(); }", "estop": "handed() retro_estop();",
     "rack": "handed() mower_bagger_frame();", "bins": "handed() mower_bagger_bins();", "dump": "handed() { mower_dump_act_body(); mower_dump_act_rod(); }",
     "duct": "handed() { mower_bagger_chute(); mower_chute_collar(); }", "boom": "handed() mower_boom();", "sprayer": "handed() mower_sprayer_frame();",
 }
-RETRO = ["actuators", "gps", "lidar", "brain", "estop", "rack", "bins", "dump", "duct", "boom", "sprayer"]
+RETRO = ["actuators", "anchors", "plates", "plates_fwd", "plates_rev", "gps", "lidar", "brain", "estop", "rack", "bins", "dump", "duct", "boom", "sprayer"]
 MOVING = ["bars", "bars_fwd", "bars_rev", "tyres", "casters", "engine", "seat"]
 JOINED = {                       # bolted, clamped or nested on purpose: limit in cm3
     ("casters", "frame"): 90, ("boom", "casters"): 6, ("consoles", "estop"): 16, ("deck", "duct"): 12, ("engine", "frame"): 65, ("frame", "seat"): 40, ("frame", "rack"): 3,
 }
-SKIP = {("actuators", "bars_fwd"), ("actuators", "bars_rev")}    # the actuator is exported at neutral only; its pin travels with the bar
+SWING = {"bars": 0, "plates": 0, "actuators": 0, "bars_fwd": 1, "plates_fwd": 1, "bars_rev": -1, "plates_rev": -1}
+SKIP = {tuple(sorted((a, b))) for a in SWING for b in SWING if SWING[a] != SWING[b]}    # parts that swing together, at different angles
 
 
 def export(item):

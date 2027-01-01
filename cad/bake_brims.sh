@@ -13,7 +13,7 @@ FILES=(enclosure.scad actuator_brackets.scad gps_mast.scad lidar_mount.scad came
 brim_w(){ case "$1" in
   PRINT_equipment_plate|PRINT_upper_shelf|PRINT_display_hood_l|PRINT_display_hood_r|PRINT_display_brace) echo 2;;   # big flat plates: huge bed contact, keep clear of 150mm edge
   PRINT_lidar_mast_lower|PRINT_lidar_mast_upper|PRINT_estop_pedestal_a|PRINT_camera_base) echo 8;;
-  PRINT_lapbar_yoke_bottom|PRINT_lapbar_yoke_top|PRINT_rail_anchor_bottom|PRINT_rail_anchor_top|\
+  PRINT_rail_anchor_bottom|PRINT_rail_anchor_top|\
   PRINT_gps_clamp_a|PRINT_gps_clamp_b|PRINT_lidar_base_a|PRINT_lidar_base_b) echo 6;;
   PRINT_estop_face|PRINT_relay_lid) echo 4;;
   PRINT_duct_adapter|PRINT_chute_ring_hold|PRINT_chute_ring_strike) echo 3;;   # 136-140mm parts: keep brim clear of the 150mm bed edge
@@ -46,6 +46,7 @@ echo "Baking brims..."
 for f in "${FILES[@]}"; do
   mods=$(grep -oE 'module[[:space:]]+PRINT_[A-Za-z0-9_]+' "$f" | awk '{print $2}' | sort -u)
   for m in $mods; do
+    [ "$m" = PRINT_lapbar_plate ] && continue          # cut from steel, not printed
     plain="stl/${m}.stl"; [ -f "$plain" ] || { echo "  skip $m (no plain STL)"; continue; }
     W=$(brim_w "$m"); MZ=$(minz_of "$plain")
     tmp="./.brim_$$.scad"

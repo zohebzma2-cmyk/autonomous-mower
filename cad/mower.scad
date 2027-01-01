@@ -11,8 +11,10 @@
 //    [SPEC]    published: operator's manual 05278700B p. EN-30, model 915256
 //    [FIG]     estimated from that manual's Figure 19 (cad/fidelity/fit_manual_figure.py);
 //              the 2-sigma error is given. The figure shows the sister ZT XL trim.
-//    [DWG]     measured off the vector isometrics in Gravely parts manual 05280200 (sister
-//              ZT X 52, model 915250) by cad/fidelity/measure_parts_manual.py, +/-1-2 %
+//    [DWG]     measured off the vector isometrics in Ariens/Gravely parts manuals by
+//              cad/fidelity/measure_parts_manual.py, +/-1-2 %. Manual 05267900 draws the 915256's
+//              own frame weldment (51535000 orange = 51535100 red), and 05280200 draws its front axle
+//              and lap bars (same part numbers; lap bars for serials below 060000)
 //    [EST]     styling / packaging judgement, no source
 //    [MEASURE] a tape or caliper is still needed (docs/MEASURE.md)
 //  scripts/envelope_check.py measures the exported MESH against the [SPEC] numbers.
@@ -20,15 +22,15 @@
 include <utils.scad>
 
 // ---- Published ---------------------------------------------------------------
-M_LENGTH      = 1968;   // [SPEC] overall length
+M_LENGTH_SPEC = 1968;   // [SPEC] overall length as published. NOT what the drawings add up to, see M_TAIL
 M_WIDTH       = 1610;   // [SPEC] overall width, chute down
 M_HEIGHT      = 1039;   // [SPEC] overall height = top of the seat back
 M_MASS_KG     = 279;    // [SPEC] 615 lb
 M_DECK_W      = 1321;   // [SPEC] cutting width (52")
 M_REAR_WHEEL_D= 508;    // [SPEC] 20x10-8
 M_REAR_WHEEL_W= 254;    // [SPEC]
-M_FRONT_CASTER_D = 279.4; // [SPEC] 11x6.5
-M_FRONT_CASTER_W = 165.1; // [SPEC]
+M_FRONT_CASTER_D = 279.4; // [SPEC] 11x6-5: 11 in tall, 6 in wide, 5 in rim (part 07101105)
+M_FRONT_CASTER_W = 152.4; // [SPEC] the manual table prints "11 x 6.5", a slip: the parts list and sister manuals say 11x6-5
 M_DECK_SHELL  = 1412;   // [SPEC] sister ZT X 52 (Kawasaki) width without chute, 55.6"
 
 // ---- Estimated / to measure --------------------------------------------------
@@ -37,7 +39,7 @@ M_REAR_TRACK  = 1110;   // [FIG] 1173 +/-116, held inside the deck shell. [MEASU
 M_CASTER_TRACK= 885.5;  // [DWG] pivot to pivot ([FIG] 925 +/-64). [MEASURE]
 M_CASTER_TRAIL= 74;     // [DWG] swivel post ahead of the axle ([FIG] 62). [MEASURE]
 M_LAP_X       = 458;    // [DWG] lever slot in the steering pod ([FIG] 455 with the camera pinned). [MEASURE]
-M_LAP_PIVOT_Z = 520;    // [DWG] just above the pod top at ~512. [MEASURE]
+M_LAP_PIVOT_Z = 375;    // [FIG]+[DWG] lever pivot shaft, 377 +/-30: cad/fidelity/measure_parts_manual.py. [MEASURE]
 M_FRAME_W     = 543.5;  // [DWG] rail centre-centre. [MEASURE]
 M_RAIL        = FRAME_TUBE_W;   // [DWG] 1.5 x 3 in rectangular tube, on edge. [MEASURE]
 M_RAIL_H      = FRAME_TUBE_H;
@@ -63,10 +65,12 @@ M_HAS_ROPS    = false;  // ZT X 52 has NO factory ROPS → GPS mast needs a fabr
 M_ROPS_H      = 1100;   // (only used if a ROPS is fitted)
 
 M_FRONT       = M_WHEELBASE + M_FRONT_CASTER_D/2;   // foremost point = caster tyre
-M_TAIL        = M_FRONT - M_LENGTH;                 // rear face of the bumper
-// OPEN CONFLICT: 915250's drawings put the bumper face at x = -520 (1854 mm overall, casters
-// trailing) but both models are published at 1968 mm. The published figure wins here until
-// somebody tapes the machine: docs/MEASURE.md item 6d.
+M_TAIL        = -520;   // [DWG] rear face of the bumper, off the 915256's own frame weldment. [MEASURE]
+M_LENGTH      = M_FRONT - M_TAIL;                   // about 1854, casters trailing
+// OPEN CONFLICT: Gravely publishes 1968 mm, 114 mm more, but prints that same figure for the 42, 48,
+// 52 and 60 in machines on 18 and 20 in tyres, so it is a family number. Brackets bolt to steel, so the
+// drawing of the actual frame wins here. Plan trailers and doorways with 1968 until somebody
+// tapes the machine: docs/MEASURE.md item 6d.
 M_CHUTE_TIP   = -(M_WIDTH - M_DECK_SHELL/2);        // discharge chute tip (operator's right)
 
 // Blades — 52" triple spindle: 3 x 18" (460mm) blades, 63.5 wide, 5.2 thick
@@ -79,7 +83,7 @@ echo(str("DIMS {\"length\":", M_LENGTH, ",\"width\":", M_WIDTH, ",\"height\":", 
   ",\"front_d\":", M_FRONT_CASTER_D, ",\"front_w\":", M_FRONT_CASTER_W, ",\"wheelbase\":", M_WHEELBASE,
   ",\"rear_track\":", M_REAR_TRACK, ",\"caster_track\":", M_CASTER_TRACK, ",\"trail\":", M_CASTER_TRAIL,
   ",\"lap_x\":", M_LAP_X, ",\"lap_z\":", M_LAP_PIVOT_Z, ",\"lap_spacing\":", LAP_BAR_SPACING,
-  ",\"lap_travel\":", LAP_BAR_TRAVEL, ",\"clamp_h\":", LAP_BAR_CLAMP_HEIGHT, ",\"frame_w\":", M_FRAME_W,
+  ",\"lap_travel\":", LAP_BAR_TRAVEL, ",\"clamp_h\":", LAP_BAR_CLAMP_HEIGHT, ",\"pin_y\":", LAP_PIN_Y, ",\"anchor_x\":", ANCHOR_PIN_X, ",\"plate_t\":", LAP_PLATE_T, ",\"bolt_gap\":", HANDLE_BOLT_GAP, ",\"frame_w\":", M_FRAME_W,
   ",\"rail\":", M_RAIL, ",\"rail_h\":", M_RAIL_H, ",\"pin_r\":", ACT_CLAMP_R, ",\"pin_off\":", YOKE_PIN_X, ",\"anchor_h\":", ANCHOR_PIN_H, ",\"anchor_y\":", ANCHOR_PIN_Y, ",\"rail_z\":", M_RAIL_Z, ",\"act_min\":", ACT_RETRACTED_L, ",\"act_stroke\":", ACT_STROKE,
   ",\"deck_x\":", M_DECK_X, ",\"deck_x0\":", M_DECK_X0, ",\"deck_x1\":", M_DECK_X1, ",\"tail\":", M_TAIL, ",\"front\":", M_FRONT,
   ",\"dump_anchor\":", DUMP_A, ",\"dump_pin\":", DUMP_T, "}"));
@@ -209,13 +213,13 @@ module mower_fenders() mower_mat() {
 }
 module mower_engine() mower_mat() {
     difference() {                                                   // rear panel with louvres
-        skin([for (y=[-318,318]) each [[-612,y,436],[-580,y,436],[-560,y,684],[-542,y,684]]], 6);
-        both() for (k=[0:3]) translate([-660, 62, 478+k*36]) rotate([0,90,0]) hull() for (d=[0,150])
+        skin([for (y=[-318,318]) each [[-498,y,436],[-466,y,436],[-446,y,684],[-428,y,684]]], 6);   // inside the bumper, as in manual 09688000B fig. 8
+        both() for (k=[0:3]) translate([-546, 62, 478+k*36]) rotate([0,90,0]) hull() for (d=[0,150])
             translate([-d*0.10, d, 0]) cylinder(d=13, h=100, $fn=24);
     }
     both() {                                                         // side wings: upper sheet + slanted brace
-        skin([[-556,318,684],[-566,318,590],[-420,326,712],[-250,328,740],[-250,328,680],[-430,326,610]], 4);
-        skin([[-606,322,436],[-530,330,436],[-420,330,560],[-380,330,560]], 4);
+        skin([[-442,318,684],[-452,318,590],[-380,326,712],[-250,328,740],[-250,328,680],[-390,326,610]], 4);
+        skin([[-492,322,436],[-430,330,436],[-370,330,560],[-340,330,560]], 4);
     }
 }
 
@@ -396,35 +400,50 @@ module mower_branding() color([0.93,0.93,0.92]) {
     translate([M_NOSE_X+1.5,0,354]) rotate([90,0,90]) raised_text("GRAVELY", 48);
     translate([345,-(M_POD_OUT+4),553]) rotate([90,11,0]) raised_text("GRAVELY", 34, 16);
     translate([345, (M_POD_OUT+4),553]) rotate([90,-11,180]) raised_text("GRAVELY", 34, 16);
-    translate([-573,0,640]) rotate([0,11.8,0]) rotate([90,0,-90]) raised_text("ZT X 52", 40, 4);
+    translate([-459,0,640]) rotate([0,11.8,0]) rotate([90,0,-90]) raised_text("ZT X 52", 40, 4);
 }
 
 // ============================================================================
 //  LAP BARS — side=+1 left, -1 right; angle 0 = neutral, + = forward.
-//  Straight Ø LAP_BAR_TUBE_OD section from the pivot to LAP_BAR_CLAMP_HEIGHT.
+//  Built as the parts manual draws it: a casting on the pivot shaft, a folded steel arm
+//  hinged to it (the bar swings outboard to let you on), and the tube bolted to the arm.
 // ============================================================================
+LAP_TUBE_Z = LAP_BAR_CLAMP_HEIGHT + 62;                    // [DWG] round tube starts here; flat tab below
 module mower_lapbar(side=1, angle=0) mower_blk() {
-    y = LAP_BAR_SPACING/2; c = LAP_BAR_CLAMP_HEIGHT; d = LAP_BAR_TUBE_OD;
+    y = LAP_BAR_SPACING/2; d = LAP_BAR_TUBE_OD; c = 750 - M_LAP_PIVOT_Z; h = LAP_BAR_CLAMP_HEIGHT; g = HANDLE_BOLT_GAP/2;
     translate([M_LAP_X, side*y, M_LAP_PIVOT_Z]) rotate([0, angle, 0]) {
-        cylinder(d=d, h=c);
+        translate([0,0,LAP_TUBE_Z]) cylinder(d=d, h=c-LAP_TUBE_Z);
+        hull() { translate([0,0,LAP_TUBE_Z]) cylinder(d=d, h=1); translate([-15, side*(LAP_PLATE_Y-5)-2.5, h+32]) cube([30,5,1]); }
+        translate([-15, side*(LAP_PLATE_Y-2.5)-2.5, h-31]) cube([30, 5, 64]);                              // flattened tab
         bent_tube([[0,0,c],[0,-side*(y-321),c+25],[0,-side*(y-180),c+101],[0,-side*(y-24),c+118]], d);     // [FIG]
         bent_tube([[0,-side*(y-170),c+102],[0,-side*(y-24),c+118]], d+9);                                  // grip
-        skin([[-18,0,-34],[18,0,-34],[-16,0,96],[16,0,96]], 9);                                            // control arm
-        translate([0,0,0]) rotate([90,0,0]) cylinder(d=30,h=44,center=true);                               // pivot boss
+        for (s=[-1,1]) translate([0, side*(LAP_PLATE_Y+LAP_PLATE_T), h+s*g]) rotate([side*-90,0,0]) cylinder(d=19, h=9, $fn=6);   // nuts, over our plate
+        // folded arm: web under the tab, flanges facing inboard
+        translate([-15, side*(LAP_PLATE_Y-6.5)-1.5, 100]) cube([30, 3, h-100+24]);
+        for (x=[-15,12]) translate([x, side*(LAP_PLATE_Y-17)-12, 100]) cube([3, 24, h-100+10]);
+        translate([0, side*(LAP_PLATE_Y-18), 115]) rotate([0,90,0]) cylinder(d=8, h=42, center=true);      // hinge bolt
+        // casting and pivot shaft
+        hull() { translate([-10, side*(LAP_PLATE_Y-18)-10, 100]) cube([20, 20, 26]); rotate([90,0,0]) cylinder(d=26, h=20, center=true); }
+        translate([0, -side*8, 0]) rotate([90,0,0]) cylinder(d=19, h=74, center=true);
+    }
+    translate([M_LAP_X, side*y, M_LAP_PIVOT_Z]) both_x() {                                                 // fixed U bracket round the casting
+        translate([35, side*6-20, -42]) cube([3, 40, 80]);  translate([0, side*26-1.5, -42]) cube([38, 3, 80]);
     }
 }
+module both_x() { children(); mirror([1,0,0]) children(); }
 
 // ---- actuator linkage (shared with sim/linkage.py) ---------------------------
-// The clamp radius up the bar and the rail-top anchor are chosen so the PA-14P sits at
+// The pin height on the handle plate and the rail-top anchor are chosen so the PA-14P sits at
 // mid-stroke in neutral. Pins must stay inside ACT_RETRACTED_L .. + ACT_STROKE.
 // The rail anchor carries its clevis outboard (ANCHOR_PIN_Y), so the actuator runs in the gap
-// between the steel steering pod (y 291) and the console (y 372). The yoke pin sits YOKE_PIN_X
-// behind the bar. Both numbers come from the printed brackets via params.scad.
-ACT_CLAMP_R = 80;                                       // [DESIGN] clamp pin above the lap-bar pivot
+// between the steel steering pod (y 291) and the console (y 372). The handle-plate pin sits
+// YOKE_PIN_X behind the bar. The numbers come from params.scad, shared with the brackets.
+ACT_CLAMP_R = LAP_PIN_R;                                // pin above the lap-bar pivot
 ACT_ANCHOR_Z = M_RAIL_TOP + ANCHOR_PIN_H;               // rail_anchor clevis pin height
 ACT_NEUTRAL_L = ACT_RETRACTED_L + ACT_STROKE/2;
-function lapbar_clamp_pos(side) = [M_LAP_X - YOKE_PIN_X, side*LAP_BAR_SPACING/2, M_LAP_PIVOT_Z + ACT_CLAMP_R];
-function actuator_anchor(side) = let (c = lapbar_clamp_pos(side), dz = c[2]-ACT_ANCHOR_Z, dy = LAP_BAR_SPACING/2 - M_FRAME_W/2 - ANCHOR_PIN_Y)
+LAP_PIN_Y = LAP_BAR_SPACING/2 + LAP_PLATE_Y - ACT_ROD_W/2 - 0.5;    // rod end runs on the plate's inner face
+function lapbar_clamp_pos(side) = [M_LAP_X - YOKE_PIN_X, side*LAP_PIN_Y, M_LAP_PIVOT_Z + ACT_CLAMP_R];
+function actuator_anchor(side) = let (c = lapbar_clamp_pos(side), dz = c[2]-ACT_ANCHOR_Z, dy = LAP_PIN_Y - M_FRAME_W/2 - ANCHOR_PIN_Y)
     [c[0] - sqrt(max(0, pow(ACT_NEUTRAL_L,2) - dz*dz - dy*dy)), side*(M_FRAME_W/2 + ANCHOR_PIN_Y), ACT_ANCHOR_Z];
 
 // ============================================================================
@@ -586,14 +605,17 @@ ENV_L_ATT = (M_WHEELBASE + M_FRONT_CASTER_D/2) - (SPR_AXLE_X - 420);
 echo(str("WITH ATTACHMENTS  L≈", ENV_L_ATT, " (bagger rack to ", BAG_X1,
          "; sprayer axle at ", SPR_AXLE_X, ") — attachments extend the base machine"));
 
+// Gravely: never tow with the bagger installed (bagger manual 09688000B). So it is one or the other: -D TOW=true
+TOW = is_undef(TOW) ? false : TOW;
 module mower_attachments() handed() {
-    mower_bagger_frame(); mower_dump_act_body(); mower_dump_act_rod();
-    mower_bagger_chute();
-    mower_chute_collar();
-    mower_bagger_bins();
     mower_boom();
-    mower_sprayer_frame();
-    mower_sprayer_tank();
+    if (TOW) { mower_sprayer_frame(); mower_sprayer_tank(); }
+    else {
+        mower_bagger_frame(); mower_dump_act_body(); mower_dump_act_rod();
+        mower_bagger_chute();
+        mower_chute_collar();
+        mower_bagger_bins();
+    }
 }
 
 module mower(lap_angle=0, chute=true) {
@@ -622,7 +644,7 @@ module mower(lap_angle=0, chute=true) {
 
 // full working rig: machine + retrofit-era accents + every attachment
 module mower_full(lap_angle=0) {
-    mower(lap_angle, chute=false);              // the blower replaces the side-discharge chute
+    mower(lap_angle, chute=TOW);                // the bagger's blower replaces the side-discharge chute
     mower_attachments();
 }
 

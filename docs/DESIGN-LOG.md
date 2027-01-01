@@ -94,4 +94,4 @@ of logging it.
 - **W**heelbase unknown — the one number no spec sheet publishes; derived (1170 mm) from overall length until the tape measure says otherwise.
 - **X**T60 everywhere — one connector standard across the power tree so nothing can be plugged in backwards.
 - **Y**ellow accents — dipstick ring, oil cap, PTO knob get their own colour group; service points should look like service points.
-- **Z**T-2200 hydros — the drive the lap bars command; fail-to-neutral in the ESP32 firmware exists because hydros coast.
+- **Z**ero-turn EZT hydros — the drive the lap bars command; fail-to-neutral in the ESP32 firmware exists because hydros coast.

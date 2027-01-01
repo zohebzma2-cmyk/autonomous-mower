@@ -6,18 +6,31 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
 ## Unreleased
 **CAD fidelity, renders and a physics sim**
 
-- **The machine model is rebuilt** against the owner's manual and measured from its real mesh:
-  1968 × 1610 × 1039 mm, all within 0.1 mm. The old check tested a formula and passed while the mesh
-  was 18 mm too long. Also fixed: the model was mirrored (discharge chute on the left), frame rails
+- **The machine model is rebuilt** and measured from its real mesh. Width, height and tyres match Gravely's published
+  figures within 0.1 mm. Also fixed: the model was mirrored (discharge chute on the left), frame rails
   25 mm off centre, actuators that did not reach the lap bars
-- **Frame, axles, casters and controls now measured** off the vector isometrics in Gravely's parts manual
-  05280200 (sister ZT X 52, 915250), reproducible with `cad/fidelity/measure_parts_manual.py`: 1.5 × 3″ rails
-  at 543.5 mm centres (the kit assumed 2″ square), wheelbase 1194, caster track 885.5, trail 74 mm, engine,
-  steering pods, bent bumper. **Still open:** those drawings add up to about 1860 mm long, the published
-  figure is 1968 mm. The model keeps the published length; `docs/MEASURE.md` 6d settles it
-- **Broken printed parts fixed:** `rail_anchor_bottom` exported as six loose pieces, `rail_anchor_top` as two
-  and `lapbar_yoke_bottom` had its clevis tips cut off by the pin hole. All four are redesigned for the
-  measured rail. Two flight-controller posts on `upper_shelf` hung off the plate edge. **Do not use
+- **Frame, axles, casters and controls now measured** off the vector isometrics in Gravely's own parts manuals,
+  reproducible with `cad/fidelity/measure_parts_manual.py`: 1.5 × 3″ rails at 543.5 mm centres (the kit assumed
+  2″ square), wheelbase 1194, caster track 885.5, trail 74 mm, engine, steering pods, bent bumper. The first pass
+  used a sister ZT X 52; manual 05267900 turned out to draw **this machine's own frame**, and 16 corners on the
+  two drawings agree within 4 mm
+- **Overall length follows the drawing now:** about 1854 mm. Gravely's published 1968 mm is the same for its 42, 48, 52
+  and 60 in models. **Still open**, `docs/MEASURE.md` 6d settles it
+- **Steering mount redesigned. Do not use any earlier `lapbar_yoke` or `rail_anchor`, printed or cut:**
+  - The old yoke clamped round tube where Gravely's drawing shows a casting and a folded arm. It is replaced by
+    `lapbar_plate`, a ¼″ steel plate under the two stock handle bolts. No drilling
+  - The actuator's ends are 17.8 and 19.8 mm wide (PA-14P datasheet). The brackets had a 12 mm slot, so it could not be fitted
+  - The rail anchor sat on the seat crossbar. Nobody saw it because the clearance check left the anchors out. They are in now (369 pairs)
+  - The lever pivot is about 375 mm off the ground, not 520
+  - With the lever in the right place the simulated mower misses 12 % of the grass with the 150 lb actuator and 4.7 %
+    with the faster 110 lb one (`sim/README.md`). Measure the lap-bar force before buying
+  - `sim/stress.py` loads the parts with the actuator's full 667 N. The old anchor came out at 2.4 times under printed
+    ASA's strength, the new one at 4.3. A calculation, not a load test
+- **Gravely's limits are enforced in software:** 15° slopes, 10° with the bagger or a trailer, no towing with the bagger on,
+  300 lb trailer (so a 30-gal sprayer cannot be hitched full), counterweight with the bagger, tyre pressures from the manual.
+  On a real autopilot the slope limit now commands HOLD by itself; before, it was only evaluated in simulation
+- **Broken printed parts fixed:** `rail_anchor_bottom` exported as six loose pieces and `rail_anchor_top` as two.
+  Two flight-controller posts on `upper_shelf` hung off the plate edge. **Do not use
   earlier prints or DXFs of these.** `scripts/stl_one_piece.py` now fails on any part in pieces
 - **Fabrication package rebuilt.** The July DXFs were laser outlines of six parts that are not flat (posts, lips,
   recesses), and the GPS plate's still showed the old 60 mm size. Every part is now a checked STEP solid with a
@@ -33,11 +46,11 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
   - `trimmer_motor_plate`: one motor slot broke into the tube seat. `estop_pedestal_a`: loose slivers in the mesh
   - `scripts/fit_check.py` puts the boards, bolts, tube and mating parts in place and fails if they do not fit.
     The previous parts fail it
-- **Print queue quantities fixed:** two of each steering bracket and four box feet (it said one)
-- **Clearances checked as solids** (`scripts/clearance_check.py`, 274 pairs). It moved the touchscreen off the
+- **Print queue quantities fixed:** two of each rail-anchor half and four box feet (it said one)
+- **Clearances checked as solids** (`scripts/clearance_check.py`). It moved the touchscreen off the
   brain-box lid, where the grips hit it at full reverse, and the dump rack out of the engine shroud
 - **Dumping:** refused with the sprayer hitched; the chute releases itself on magnets and must confirm
-  open before the bins rise (`PRINT_chute_ring_hold`, `PRINT_chute_ring_strike`). Tests 69 → **74**
+  open before the bins rise (`PRINT_chute_ring_hold`, `PRINT_chute_ring_strike`). Tests 69 → **77**
 - **Renders:** Blender stills and films from the CAD meshes (`cad/render_blender.py`), plus an animated
   dimension drawing (`cad/drawing_film.py`)
 - **`sim/`:** MuJoCo machine model driven by the real ArduPilot Rover firmware. See `sim/README.md`
