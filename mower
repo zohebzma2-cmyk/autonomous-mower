@@ -31,7 +31,7 @@ stills)   need openscad "./mower setup"; ./cad/export_groups.sh "$OUT/groups" >/
 films)    need openscad "./mower setup"; need ffmpeg "https://ffmpeg.org/download.html"; ./cad/export_groups.sh "$OUT/groups" >/dev/null
   [ -f "$OUT/clippings.npz" ] || "$PY" sim/clippings_dump.py "$OUT/groups/dims.json" --save "$OUT/clippings.npz"
   for s in orbit explode; do echo "$s"; rm -rf "$OUT/$s"; blender cad/render_blender.py -- "$OUT/groups" "$OUT/$s" "$s"; film "$OUT/$s" "$R/$s.mp4"; done
-  for j in "mow sim/data/mow-110lb.npz" "trim none" "dump $OUT/clippings.npz"; do set -- $j; echo "$1"; rm -rf "$OUT/$1"
+  for j in "mow sim/data/mow-whole-lawn.npz" "trim none" "dump $OUT/clippings.npz"; do set -- $j; echo "$1"; rm -rf "$OUT/$1"
     blender cad/render_field.py -- "$OUT/groups" "$OUT/$1" "$1" "$2" --res 1280x720; film "$OUT/$1" "$R/$1.mp4"; done ;;
 history)  need openscad "./mower setup"; [ "$(git rev-parse --is-shallow-repository)" = false ] || git fetch --unshallow; mkdir -p "$OUT/history"; jobs=()      # rebuilds old models from their own commits
   while read -r c name _; do [ -n "$c" ] || continue; d="$OUT/history/$c"; mkdir -p "$d"; git archive "$c" cad | tar x -C "$d"

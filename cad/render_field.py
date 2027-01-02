@@ -4,7 +4,7 @@
 
     blender -b --factory-startup -P cad/render_field.py -- GROUPS_DIR OUT_DIR mow|trim|dump DATA.npz
             [--frames A:B] [--step N] [--res 1280x720] [--draft]
-mow   DATA = log of sim/ardupilot_mow.py: the machine drives the logged path, grass is cut where the deck went.
+mow   DATA = log of sim/ardupilot_mow.py --whole: the machine drives the logged path, grass is cut where the deck went.
 dump  DATA = sim/clippings_dump.py --save: every clump sits where the physics put it; the second bin is the first, mirrored.
 trim  no data: a posed animation of the boom, not a simulation.
 Grass, hedge, fence and sky are scenery. Flying clippings in mow/trim are drawn, not simulated.
@@ -216,30 +216,41 @@ def flying(name, src, births, origin, vel, life, floor):
 
 
 def film_mow(M, green):
-    L = np.load(DATA)["L"]; T0, T1, SPEED = 55.0, 71.0, 1.6
+    """One whole lawn: the first row close up, a time-lapse of the rest from above, then the finished edge."""
+    Z = np.load(DATA); L = Z["L"]; n0, n1, e0, e1 = (float(v) for v in Z["lawn"]); X0, X1, Y0, Y1 = n0, n1, -e1, -e0
+    L = L[np.r_[True, (np.abs(np.diff(L[:, 9])) + np.abs(np.diff(L[:, 10]))) > .004]]      # leave out the waits between missions
+    L[:, 0] = np.arange(len(L)) * .05
     veh, ob, mv, boom = machine(M, ["chute"]); boom(D["boom_stow"])
-    ang = np.unwrap(2 * np.arctan2(L[:, 15], L[:, 12])); W = L.copy()
-    at = lambda t, c: np.interp(t, L[:, 0], c)
-    P = scatter_xy(6, 25.5, -4.2, 7.5, 820); rnd = np.c_[rng.uniform(.75, 1.2, len(P)), rng.normal(size=(len(P), 2))]
-    far = np.r_[scatter_xy(-22, 6, -20, 22, 90), scatter_xy(25.5, 46, -20, 22, 90), scatter_xy(6, 25.5, -20, -4.2, 90), scatter_xy(6, 25.5, 7.5, 22, 90)]
-    cut_t, head = np.full(len(P), 1e9), np.zeros(len(P)); half = D["deck_w"] / 2
-    for i in range(0, len(L), 2):
-        c, s = math.cos(ang[i]), math.sin(ang[i]); dx, dy = P[:, 0] - L[i, 9], P[:, 1] - L[i, 10]
-        lx, ly = c * dx + s * dy, -s * dx + c * dy; hit = (lx > .40) & (lx < .98) & (abs(ly) < half)
-        new = hit & (cut_t > 1e8); cut_t[new] = L[i, 0]; head[hit & (L[i, 0] <= cut_t + .6)] = ang[i]
-    src = tufts(green); G = Scatter("grass", src, P, *grass_state(P, cut_t, T0, head, rnd))
-    Scatter("far", [blades(f"ft{i}", 60, .13, TALL_H, .008, green, 90 + i) for i in range(4)], far, np.repeat(rng.uniform(.8, 1.25, len(far))[:, None], 3, 1), np.zeros((len(far), 3)))
-    bt = np.sort(rng.uniform(T0 - 5, T1, 15000)); a = at(bt, ang); c, s = np.cos(a), np.sin(a)
-    ok = at(bt, L[:, 4]) > .25; bt, c, s = bt[ok], c[ok], s[ok]; n = len(bt)
+    ang = np.unwrap(2 * np.arctan2(L[:, 15], L[:, 12])); at = lambda t, c: np.interp(t, L[:, 0], c)
+    P = scatter_xy(X0, X1, Y0, Y1, 900); rnd = np.c_[rng.uniform(.75, 1.2, len(P)), rng.normal(size=(len(P), 2))]
+    cut_t, head, last, head2 = np.full(len(P), 1e9), np.zeros(len(P)), np.full(len(P), 1e9), np.zeros(len(P)); half = D["deck_w"] / 2; order = np.argsort(P[:, 0]); px = P[order, 0]
+    for i in range(len(L)):
+        j = order[np.searchsorted(px, L[i, 9] - 1.3):np.searchsorted(px, L[i, 9] + 1.3)]; c, s = math.cos(ang[i]), math.sin(ang[i])
+        dx, dy = P[j, 0] - L[i, 9], P[j, 1] - L[i, 10]; h = j[(c * dx + s * dy > .40) & (c * dx + s * dy < .90) & (abs(-s * dx + c * dy) < half)]
+        t = L[i, 0]; new = h[cut_t[h] > 1e8]; cut_t[new] = t; head[h[t <= cut_t[h] + .6]] = ang[i]; old = h[t > cut_t[h] + 3]; last[old] = t; head2[old] = ang[i]
+    print("tufts never cut:", int((cut_t > 1e8).sum()), "of", len(P))
+    state = lambda t: grass_state(P, cut_t, t, np.where(t >= last, head2, head), rnd)
+    G = Scatter("grass", tufts(green), P, *state(0))
+    slab = [R.mat(f"slab{i}", c, .85, 0, 0, .35, 30, .004) for i, c in enumerate(((.200, .180, .155), (.225, .205, .175), (.178, .162, .140)))]
+    WK = 2.1; n = lambda a, b: np.linspace(a, b, max(2, round((b - a) / .7) + 1))                                      # paving, level with the soil, so the deck can run past the edge
+    for xs, ys in ((n(X0 - WK, X0), n(Y0 - WK, Y1 + WK)), (n(X1, X1 + WK), n(Y0 - WK, Y1 + WK)), (n(X0, X1), n(Y0 - WK, Y0)), (n(X0, X1), n(Y1, Y1 + WK))):
+        for xa, xb in zip(xs, xs[1:]):
+            for ya, yb in zip(ys, ys[1:]):
+                bpy.ops.mesh.primitive_cube_add(size=1, location=((xa + xb) / 2, (ya + yb) / 2, -.006)); o = bpy.context.object; o.scale = (xb - xa - .008, yb - ya - .008, .03); o.data.materials.append(slab[rng.integers(3)])
+    F = scatter_xy(-20, 39, -28, 23, 210); F = F[(F[:, 0] < X0 - WK - .05) | (F[:, 0] > X1 + WK + .05) | (F[:, 1] < Y0 - WK - .05) | (F[:, 1] > Y1 + WK + .05)]
+    Scatter("far", [blades(f"ft{i}", 60, .12, CUT_H * 1.3, .008, green, 90 + i) for i in range(4)], F, np.repeat(rng.uniform(.8, 1.25, len(F))[:, None], 3, 1), np.zeros((len(F), 3)))
+    A, B, C = 5.0, 17.0, 4.0; T0, V0, T9 = 4.0, 1.6, float(L[-1, 0]); T1 = T0 + A * V0                       # seconds of film: close up, time-lapse, finished lawn
+    w = np.arange(0, A + B + C, 1 / FPS); up, dn = np.clip((w - A) / 2.5, 0, 1), np.clip((A + B - w) / 1.5, 0, 1); fast = up * up * (3 - 2 * up) * dn
+    slow = V0 * np.where(w < A + 2.5, 1, 0); VF = (T9 - T0 - slow.sum() / FPS) / (fast.sum() / FPS); tt = np.minimum(T0 + np.cumsum(slow + VF * fast) / FPS, T9)
+    clock = lambda f: float(tt[min(f, len(tt) - 1)]); print("run", round(T9), "s, time-lapse", round(VF), "x, ends at", L[-1, 9:11])
+    bt = np.sort(rng.uniform(0, T1 + 3, 11000)); a = at(bt, ang); c, s = np.cos(a), np.sin(a); ok = at(bt, L[:, 4]) > .25; bt, c, s = bt[ok], c[ok], s[ok]; n = len(bt)
     lx, ly = rng.uniform(.56, .80, n), np.full(n, -.74); vx, vy = rng.normal(.1, .5, n), -rng.gamma(6, .55, n)
     o = np.c_[at(bt, L[:, 9]) + c * lx - s * ly, at(bt, L[:, 10]) + s * lx + c * ly, rng.uniform(.10, .17, n)]
-    v = np.c_[c * vx - s * vy, s * vx + c * vy, rng.normal(.5, .45, n)]
-    fly = flying("clip", [blades(f"cl{i}", 9, .03, .045, .0045, green, 200 + i, flat=True) for i in range(4)], bt, o, v, 9.0, .05)
-    outdoors(205, (15, 0), 25)
-    nf = int((T1 - T0) / SPEED * FPS)
+    fly = flying("clip", [blades(f"cl{i}", 9, .03, .045, .0045, green, 200 + i, flat=True) for i in range(4)], bt, o, np.c_[c * vx - s * vy, s * vx + c * vy, rng.normal(.5, .45, n)], 9.0, .05)
+    outdoors(205, ((X0 + X1) / 2, (Y0 + Y1) / 2), 25); mid = Vector(((X0 + X1) / 2, (Y0 + Y1) / 2, 0))
 
     def pose(f):
-        t = T0 + f / FPS * SPEED; x, y, h = at(t, L[:, 9]), at(t, L[:, 10]), at(t, ang)
+        t, w = clock(f), f / FPS; x, y, h = at(t, L[:, 9]), at(t, L[:, 10]), at(t, ang)
         veh.location = (x, y, 0); veh.rotation_euler.z = h
         for k, r, sw, sp in (("l", 16, 18, 19), ("r", 17, 20, 21)):
             for q in mv[k]["rear"]:
@@ -247,38 +258,41 @@ def film_mow(M, green):
             mv[k]["sw"].rotation_euler.z = at(t, L[:, sw])
             for q in mv[k]["front"]:
                 q.rotation_euler.y = at(t, L[:, sp])
-        u = R.ease(f / nf); cam = Vector((23.6, -3.6, 1.15)).lerp(Vector((25.4, -3.4, 4.6)), u)
-        R.camera(cam, Vector((x + .3, y, .45)).lerp(Vector((x + .2, .45, .2)), .45 * u), 34 + 26 * u ** 2)
+        near, aim = Vector((x + 3.6, y - 3.0, 1.25)), Vector((x + .25, y, .45)); up, over = Vector((X1 + 5.6, Y0 - 4.6, 9.6)), mid + Vector((1.5, -.2, 0))
+        low, edge = Vector((X1 + 1.6, Y0 + 2.6, 1.55)), Vector((X1 - 4.2, .5, .3))
+        u, v = R.ease((w - A + .8) / 3.2), R.ease((w - A - B + .6) / 3.0)
+        R.camera(near.lerp(up, u).lerp(low, v), aim.lerp(over, u).lerp(edge, v), 34 - 4 * u * (1 - v))
 
     def dress(f):
-        t = T0 + f / FPS * SPEED; G.set(None, *grass_state(P, cut_t, t, head, rnd)); fly(t)
-    return nf, pose, dress
+        t = clock(f); G.set(None, *state(t)); fly(t)
+    return int((A + B + C) * FPS), pose, dress
 
 
 def film_trim(M, green):
     """Posed: boom comes down, line spins up, machine creeps along a fence, boom goes back up."""
-    veh, ob, mv, boom = machine(M, ["chute"]); FY, V = 1.117, .55; t_dn, t_go, t_stop, t_up, t_end = .6, 2.4, 9.0, 9.4, 11.0
+    veh, ob, mv, boom = machine(M, ["chute"]); V = .55; t_dn, t_go, t_stop, t_up, t_end = .6, 2.4, 9.0, 9.4, 11.0
     hx, hy, rl = float(D["boom_h"][0]), -float(D["boom_h"][1]) + float(D["boom_l"]) * math.cos(math.radians(D["boom_work"])), float(D["trim_r"])
-    xv = lambda t: V * (np.clip(t, t_go, t_stop) - t_go)
-    P = np.r_[scatter_xy(-3.5, 9, -3.5, FY - .02, 950), scatter_xy(-3.5, 9, FY + .05, 4.5, 420)]; n = len(P); beyond = P[:, 1] > FY
-    rnd = np.c_[rng.uniform(.75, 1.2, n), rng.normal(size=(n, 2))]; rnd[:, 0] *= np.where(beyond, 1.7, 1)
-    strip = (P[:, 1] > .74 + .01 * np.sin(P[:, 0] * 7)) & ~beyond; rnd[strip, 0] *= rng.uniform(1.0, 1.75, strip.sum())
-    cut_t = np.where(strip | beyond, 1e9, -1e3)
-    dy = abs(P[:, 1] - hy); reach = strip & (dy < rl); lead = np.sqrt(np.maximum(rl ** 2 - dy ** 2, 0))
+    xv = lambda t: V * (np.clip(t, t_go, t_stop) - t_go); FY = hy + rl + .012; XE = hx + float(xv(t_stop)) + .03      # the line just reaches the boards; the fence ends where the pass does
+    print('strip', .74, 'line', hy - rl, hy + rl, 'fence', FY, 'to', XE)
+    P = np.r_[scatter_xy(-3.5, 9, -3.5, FY - .02, 950), scatter_xy(-3.5, 9, FY + .05, 4.5, 420), scatter_xy(XE, 9, FY - .02, FY + .05, 950)]; n = len(P); beyond = P[:, 1] > FY
+    rnd = np.c_[rng.uniform(.75, 1.2, n), rng.normal(size=(n, 2))]; 
+    strip = (P[:, 1] > max(.68, hy - rl + .01) + .01 * np.sin(P[:, 0] * 7)) & ~beyond & (P[:, 0] < XE); rnd[strip, 0] *= rng.uniform(1.0, 1.75, strip.sum())
+    cut_t = np.where(strip, 1e9, -1e3)
+    dy = abs(P[:, 1] - hy); reach = strip; lead = np.sqrt(np.maximum(rl ** 2 - dy ** 2, 0))
     first = (P[:, 0] - hx - lead) / V + t_go                                  # when the leading edge of the line gets there
     cut_t[reach & (P[:, 0] > hx - rl) & (P[:, 0] < hx + xv(t_stop) + lead)] = 0; m = cut_t == 0
     cut_t[m] = np.maximum(first[m], t_go - .35); rnd[m, 0] = rng.uniform(.8, 1.1, m.sum())
-    behind = strip & (P[:, 0] <= hx - rl); cut_t[behind & (dy < rl)] = -1e3; rnd[behind, 0] = np.minimum(rnd[behind, 0], 1.1)
+    behind = strip & (P[:, 0] <= hx - rl); cut_t[behind] = -1e3; rnd[behind, 0] = np.minimum(rnd[behind, 0], 1.1)
     before = np.where(m, rng.uniform(1.0, 1.75, n), 1)
     lean = np.zeros(n); G = Scatter("grass", tufts(green), P, *grass_state(P, cut_t, 0, lean, rnd))
     far = np.r_[scatter_xy(-20, -3.5, -20, 20, 90), scatter_xy(9, 24, -20, 20, 90), scatter_xy(-3.5, 9, -20, -3.5, 90), scatter_xy(-3.5, 9, 4.5, 20, 90)]
     Scatter("far", [blades(f"ft{i}", 60, .13, CUT_H * 1.3, .008, green, 90 + i) for i in range(4)], far, np.repeat(rng.uniform(.8, 1.25, len(far))[:, None], 3, 1), np.zeros((len(far), 3)))
     wood = R.mat("wood", (.20, .15, .11), .8, 0, 0, .5, 40, .004)
-    for x in np.arange(-3.4, 9.5, .145):
+    for x in np.arange(XE - .07, -3.5, -.145):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(x, FY + .012, .48 + rng.normal(0, .004))); o = bpy.context.object
         o.scale = (.134, .019, .92); o.rotation_euler.y = rng.normal(0, .003); o.data.materials.append(wood)
     for z in (.24, .78):
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(3, FY + .045, z)); bpy.context.object.scale = (13, .04, .09); bpy.context.object.data.materials.append(wood)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=((XE - 3.5) / 2, FY + .045, z)); bpy.context.object.scale = (XE + 3.5, .04, .09); bpy.context.object.data.materials.append(wood)
     bt = np.sort(rng.uniform(t_go - .4, t_stop, 5200)); k = len(bt); th = rng.uniform(-.5, 1.9, k); sp = rng.gamma(5, .75, k)
     org = np.c_[hx + xv(bt) + rl * np.cos(th), hy + rl * np.sin(th), rng.uniform(.05, .09, k)]; tang = th - 1.9          # thrown forward and to the lawn side, clear of the guard
     fly = flying("clip", [blades(f"cl{i}", 3, .010, .020, .003, green, 200 + i, flat=True) for i in range(4)], bt, org,

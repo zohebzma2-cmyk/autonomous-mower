@@ -9,8 +9,9 @@
 A kit that turns a 615 lb gas zero-turn, a Gravely ZT X 52, into a mower that drives itself. Printed brackets, one steel plate,
 about $1,650 in parts, and all the code. No drilling for the steering.
 
-![The mower cutting a row, turning and starting the next](cad/renders/films/mow.webp)
-*CAD model driving a path logged from the real ArduPilot firmware in simulation, 1.6× speed. Grass and yard are scenery.*
+![The mower cutting a whole lawn, edge to edge](cad/renders/films/mow.webp)
+*CAD model driving a path logged from the real ArduPilot firmware in simulation: rows, two laps around the edge, then back over what it missed.
+The first row plays at 1.6× speed, the rest as a time-lapse. Nothing is left uncut. Grass and yard are scenery.* [Numbers](sim/README.md)
 
 ## Try it in one minute
 

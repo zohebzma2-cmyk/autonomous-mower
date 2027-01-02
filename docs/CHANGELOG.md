@@ -17,7 +17,8 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
   lift, faster than any actuator that strong; now 12 s
 - **Trimmer boom redesigned.** The head was fixed 54 cm up. The arm now lifts and lowers it to the grass
 - **Films rendered outdoors** (`cad/render_field.py`): mowing from a logged ArduPilot run, dumping from the clippings
-  physics, trimming posed by hand. They replace the old simulation replay
+  physics, trimming posed by hand. They replace the old simulation replay. The mowing film now shows a whole lawn cut edge to edge, from a new
+  `ardupilot_mow.py --whole` run that goes back for what it missed; the trimmer film finishes its fence
 - **`./mower`**: one command for the demo, setup, checks, parts, 3D model and every picture. `requirements-dev.txt` now covers `sim/`
 - **Day one to now**: every model version rebuilt from its own commit, [DESIGN-LOG.md](DESIGN-LOG.md)
 

@@ -9,7 +9,7 @@ parameter file. Geometry is read from the CAD, so the two cannot drift apart.
 | `linkage.py` | Can the actuator move the lap bar far, hard and fast enough? |
 | `stress.py` | Will the steering brackets hold the actuator? (also needs `scikit-fem pytetwild pyvista pyamg`) |
 | `checks.py` | Weight split, top speed, stopping, zero-turn, side slopes (no autopilot) |
-| `ardupilot_mow.py` | Mows rows under ArduPilot and measures the grass it missed |
+| `ardupilot_mow.py` | Mows rows under ArduPilot and measures the grass it missed. `--whole` mows a complete lawn |
 | `sweep.sh` | The same for a list of parameter sets, five at a time |
 | `bagger_loads.py` | How hard must the dump actuator push, and what will the load cell read? (python3 only) |
 | `dump_sweep.py` | Does the bagger touch anything while it tips? |
@@ -43,6 +43,21 @@ The sim does not model the engine, the ignition kill, GPS error or rough ground.
 The slow actuator is what costs grass. **Measure the lap-bar force before buying** (`docs/MEASURE.md` 6f): if it
 stays well under 189 N, the 110 lb version is the better buy. An earlier version of this table said 8.1 % for the
 150 lb unit; that was with the clamp and the lever pivot in the wrong place.
+
+**A whole lawn, edge to edge.** 18 × 9.8 m with the 110 lb actuator: rows, two laps around the edge, then straight passes over
+whatever is still standing, until nothing is.
+
+| After | Grass missed |
+|---|---|
+| Rows 0.8 m apart and two edge laps | 0.42 m² (0.2 %) |
+| First touch-up, 6 passes | under 0.01 m² |
+| Second touch-up, 1 pass | 0.00 m² |
+
+`ardupilot_mow.py --whole --rows 8 --length 13 --spacing 0.8 --act-speed 2.1 --timeout 900 --log data/mow-whole-lawn.npz`
+
+Three things to know. The rows are closer than the planner's default 1.15 m. The touch-up is in this simulation only: the app plans
+rows and edge laps but does not yet track what was missed. And at the corners the deck swings up to about 2.1 m past the lawn's
+edge, so this needs clear, flat ground around it; the film shows paving there.
 
 **Steering parts.** `stress.py`, at the actuator's full 667 N pushing and pulling over its stroke:
 
