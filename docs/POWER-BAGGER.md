@@ -1,7 +1,8 @@
 # Making the power bagger dump itself
 
-**Design only. Nothing here is built, and there is no driver firmware yet.** The dump sequence and its interlocks are written and
-tested in `software/companion/attachments.py`. This page covers the hardware they need.
+**Nothing here is built.** The software is: the dump sequence (`software/companion/attachments.py`), the controller firmware
+(`firmware/bagger_controller/`) and the link between them. They are tested against each other on a computer, never on hardware. This
+page covers the hardware they need.
 
 ![Side view: bins at rest and tipped, actuator, load cell, chute joint](bagger-dump.svg)
 
@@ -33,8 +34,8 @@ Gravely publishes no dimensions for the kit. Ours are read off the manual's pict
 6. Weigh. More than 3 % of a load left means tip again, up to three times. After that it asks a person to clear it.
 7. Only then can it drive or mow.
 
-All seven steps are in the software and tested against a simulated bagger. **The code that reads the real switches, position sensor and
-load cell is not written yet.**
+All seven steps are in the software and tested against a simulated bagger, including a jammed lift, a lost position sensor, a stuck
+door, grass that will not fall out, and a controller that stops answering.
 
 ## Actuator
 
@@ -100,6 +101,7 @@ It goes **under the actuator's lower pin**. There is only about 8 mm to spare be
 | GPIO 27 | H-bridge enable, with a 10 kΩ pulldown |
 | GPIO 14 | Magnet MOSFET gate, with a 10 kΩ pulldown |
 | GPIO 34 | Actuator position |
+| GPIO 35 | Motor current, from both H-bridge IS pins |
 | GPIO 18, 19 | HX711 data, clock |
 | GPIO 32, 33, 23 | Chute, door and bins-down switches, closed to ground |
 
@@ -108,6 +110,9 @@ It goes **under the actuator's lower pin**. There is only about 8 mm to spare be
 - The fuses are starting values. The actuator takes about 4 A lifting and 14 A stalled, so the 7.5 A fuse is a backstop. The
   controller should stop it after half a second over 6 A.
 - If the Pi goes quiet for a second, the controller stops the actuator. It never finishes a dump by itself.
+- If the controller goes quiet, the app counts all three switches as unknown and blocks the blade and driving.
+- As shipped the firmware only reads sensors. Nothing moves until you measure its `CAL` values and set `CALIBRATED`.
+- Connect it with `app.py --mav … --bagger /dev/ttyUSB0`.
 - Separate board, so that a fault in the bagger cannot reach the steering controller.
 
 ## Weight and slopes
@@ -130,7 +135,7 @@ with the bins full and **tipped**. Gravely never tested this, because their bags
 2. Bench-test the chute joint: pull-off force, then 100 releases.
 3. Build one bin and tip it by hand with wet grass in it.
 4. Actuator and load cell on the rack, with sandbags for grass.
-5. Firmware, with the e-stop pulled halfway up and halfway down.
+5. Calibrate the firmware and run it, with the e-stop pulled halfway up and halfway down.
 6. On the mower, engine off. Then engine on.
 
 ## What is not known

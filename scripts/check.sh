@@ -70,12 +70,18 @@ if ls ../hardware/pcb/kicad/*.kicad_sch >/dev/null 2>&1 && command -v kicad-cli 
     grep -E "^\*\* Found" /tmp/drc.rpt | sed 's/^/   /'
   done
 fi
-# ESP32 lap-bar firmware compiles (current Arduino-ESP32 core) — when the toolchain is installed
+if command -v c++ >/dev/null; then
+  echo "== bagger controller safety logic, run on this computer"
+  T=$(mktemp -d); c++ -std=c++11 -Wall -Wextra -Werror -o "$T/bagger" ../firmware/bagger_controller/test/host.cpp && "$T/bagger" || exit 1
+fi
+# ESP32 firmware compiles (current Arduino-ESP32 core) — when the toolchain is installed
 if command -v arduino-cli >/dev/null && arduino-cli core list 2>/dev/null | grep -q "^esp32:esp32"; then
-  echo "== firmware: lapbar_controller compiles (esp32:esp32)"
-  arduino-cli compile --fqbn esp32:esp32:esp32 --warnings default ../firmware/lapbar_controller 2>&1 \
-    | grep -E "error|warning|Sketch uses" | sed 's/^/   /'
-  arduino-cli compile --fqbn esp32:esp32:esp32 ../firmware/lapbar_controller >/dev/null 2>&1 || exit 1
+  for s in lapbar_controller bagger_controller; do
+    echo "== firmware: $s compiles (esp32:esp32)"
+    arduino-cli compile --fqbn esp32:esp32:esp32 --warnings default "../firmware/$s" 2>&1 \
+      | grep -E "error|warning|Sketch uses" | sed 's/^/   /'
+    arduino-cli compile --fqbn esp32:esp32:esp32 "../firmware/$s" >/dev/null 2>&1 || exit 1
+  done
 fi
 if [ -x ../.venv/bin/mkdocs ]; then
   echo "== docs site builds clean (mkdocs --strict)"

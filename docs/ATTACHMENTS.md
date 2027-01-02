@@ -86,8 +86,8 @@ degree of lift needs about 700 N, or 157 lb. A 225 lb one with an 8″ stroke fi
 long for the pins. `sim/dump_sweep.py` tips the bins and the hanging door through the whole arc and finds no contact; the
 lowest point is the door, 241 mm off the ground.
 
-**Design only so far.** Nothing here has been built. The companion has no output driver for the dump, the magnets or the load
-cell, so on a real flight controller the bagger reports "not fitted" and will not run the cycle.
+**Nothing here has been built.** The controller firmware and the app's link to it are written and tested on a computer only. Without
+`--bagger PORT` a real flight controller setup reports the bagger as "not fitted" and will not run the cycle.
 
 ## 4 · Trimmer and blower boom
 

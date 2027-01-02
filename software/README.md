@@ -30,7 +30,7 @@ AUTO-to-mow, blade gate, geofence hold, no-rut K-turn planning, attachment inter
 DeWalt trimmer, sprayer speed-dosing — and E-STOP → ignition+drive+blade+attachments killed).
 
 Extra flags: `--weather` (open-meteo rain-hold gate, fails open) · `--vision-hef model.hef`
-(real Hailo detection). Tests: `python3 tests/test_backend.py` — **91/91**.
+(real Hailo detection). Tests: `python3 tests/test_backend.py` — **93/93**.
 
 ## Run against ArduPilot SITL (realistic, still no hardware)
 A full simulated rover with real RTK nav, modes, and failsafes. See [`dev/SITL.md`](dev/SITL.md).

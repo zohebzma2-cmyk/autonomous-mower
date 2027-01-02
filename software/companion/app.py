@@ -736,6 +736,7 @@ def main():
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--sim", action="store_true", default=True)
     ap.add_argument("--mav", help="MAVLink endpoint, e.g. udp:127.0.0.1:14550 (needs pymavlink)")
+    ap.add_argument("--bagger", metavar="PORT", help="bagger controller, e.g. /dev/ttyUSB0 (with --mav)")
     ap.add_argument("--vision-hef", help="Hailo .hef model for real camera detection (else sim)")
     ap.add_argument("--weather", action="store_true", help="rain-hold gate via open-meteo (needs internet)")
     ap.add_argument("--record", help="write every sim tick to FILE (JSONL) for deterministic replay")
@@ -761,10 +762,12 @@ def main():
         threading.Thread(target=run_mavlink, args=(args.mav, S, handle_command, track_cut, next_pass, strayed),
                          daemon=True).start()
         threading.Thread(target=ignition_loop, daemon=True).start()
-        # No bagger driver yet: nothing would advance the dump cycle or read the chute switch,
-        # so report it as not fitted instead of starting a cycle that can never finish.
+        # Without --bagger nothing would advance the dump cycle or read the switches, so report it as not fitted instead of starting a cycle that can never finish.
         # It may still be bolted on, so the 10 deg limit stays until the operator says it is off.
-        S.update(bagger={**S.snapshot()["bagger"], "attached": False, "driver": False, "fitted": True})
+        S.update(bagger={**S.snapshot()["bagger"], "attached": bool(args.bagger), "driver": bool(args.bagger), "fitted": True})
+        if args.bagger:
+            from bagger_link import run_bagger
+            threading.Thread(target=run_bagger, args=(args.bagger, S), daemon=True).start()
         print(f"[companion] MAVLink mode → {args.mav}")
     else:
         threading.Thread(target=sim_loop, daemon=True).start()

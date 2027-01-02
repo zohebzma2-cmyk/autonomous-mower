@@ -13,7 +13,9 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
 - **The app stops a mower that drives more than 4 m out of its zone**, with or without a geofence, and switches the blade off when a job ends
 - **It no longer waits for ever at the last waypoint.** ArduPilot can stop a few centimetres short and never report the route done
 - `MOT_THR_MIN` is now 6. At 0 the mower could stand still for ever near a turn
-- **Bagger: door and bins-down switches** join the chute switch, and the lift follows its position sensor instead of a timer. Tests 79 → **91**
+- **Bagger: door and bins-down switches** join the chute switch, and the lift follows its position sensor instead of a timer. Tests 79 → **93**
+- **Bagger controller firmware** (`firmware/bagger_controller/`) and the app's USB link to it. The safety logic is one plain C++ file,
+  so the tests run the real thing: jams, lost sensors, a stuck door, a dead link. Not yet run on hardware
 - **The bagger could not have worked.** The old bins were closed boxes: tipping them moved the clippings around inside. They now
   have one full-width rear door that unlatches as they tip, and a floor sloped 15° towards it. `sim/clippings_dump.py`
   measures what stays behind: nothing from dry to soaked, 0.7 % with grass pasted to the walls

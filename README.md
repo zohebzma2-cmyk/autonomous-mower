@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
 [![Status: being built](https://img.shields.io/badge/status-being%20built-f0883e.svg)](#what-works-and-what-does-not)
-[![Tests](https://img.shields.io/badge/tests-91%2F91-3fb950.svg)](software/tests)
+[![Tests](https://img.shields.io/badge/tests-93%2F93-3fb950.svg)](software/tests)
 [![Autopilot: ArduPilot Rover](https://img.shields.io/badge/autopilot-ArduPilot%20Rover-5ab0ff.svg)](https://ardupilot.org/rover)
 [![Discussions](https://img.shields.io/badge/community-Discussions-3fb950.svg)](https://github.com/zohebzma2-cmyk/autonomous-mower/discussions)
 
@@ -41,13 +41,14 @@ Your browser opens the real control app with a simulated mower. Arm it, draw a l
 
 | | State |
 |---|---|
-| Control app, route planner, safety rules | Runs today in simulation, 91 tests |
+| Control app, route planner, safety rules | Runs today in simulation, 93 tests |
 | ArduPilot setup | Tested against the real Rover 4.7.1 firmware in simulation |
 | Steering controller (ESP32) | Written, compiles, not yet on a mower |
 | Brackets and steering mount | Modelled, collision-checked and stress-checked. **Not yet fitted to a real machine** |
 | Carrier circuit board | Routed, passes KiCad's checks. Not yet made |
 | Camera vision | Code in place, **no trained model yet** |
-| Bagger, trimmer, sprayer | Design and simulation only |
+| Bagger | Design, simulation and controller firmware. Never run on hardware |
+| Trimmer, sprayer | Design and simulation only |
 | The mower | Being built. Parts on order |
 
 Some frame sizes are read off Gravely's drawings. [`docs/MEASURE.md`](docs/MEASURE.md) is a 10-minute list to measure on
@@ -147,7 +148,7 @@ Retrofit parts are modeled to their datasheets — e.g. the **PA-14P actuator** 
 | [`docs/`](docs/) | Build manual, safety, wiring, measuring, attachments, design history |
 | [`cad/`](cad/) | OpenSCAD source, 40 printed parts, one steel plate, drawings, renders |
 | [`software/`](software/) | The app: Python backend, tablet interface, tests, Pi install |
-| [`firmware/`](firmware/) | ESP32 steering controller, ArduPilot parameters |
+| [`firmware/`](firmware/) | ESP32 steering and bagger controllers, ArduPilot parameters |
 | [`hardware/pcb/`](hardware/pcb/) | Carrier board, KiCad. Read [`REVIEW.md`](hardware/pcb/kicad/REVIEW.md) before ordering |
 | [`sim/`](sim/) | Physics: steering, stress, mowing, dumping |
 | [`cart/`](cart/) | Parts list with links |

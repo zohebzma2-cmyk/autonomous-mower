@@ -17,7 +17,7 @@ _tmp = tempfile.mkdtemp()
 missions.DATA = _tmp
 missions.FILE = os.path.join(_tmp, "missions.json")
 
-import app, safety, vision, mav, attachments, coverage
+import app, safety, vision, mav, attachments, coverage, bagger_link
 
 SQUARE = [[42.8060, -71.3675], [42.8060, -71.3670],
           [42.8064, -71.3670], [42.8064, -71.3675]]   # ~44m x 41m
@@ -615,6 +615,52 @@ def test_mavlink_standstill():
     s = mav.Standstill(); assert [s.step(*far, t, 52, 52, end) for t in (0, 5)] == ["", ""], "11 m short is not there"
     s = mav.Standstill(); assert not any(s.step(end[0] + t * .5 / 111320, end[1], t, 52, 52, end) for t in range(40)), "moving"
     s = mav.Standstill(); assert not any(s.step(*near, t, 52, None, end) for t in range(60)), "no route running"
+
+# ---------------------------------------------------------------- bagger controller: the real firmware logic, built for this computer
+FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "firmware", "bagger_controller", "test", "host.cpp")
+
+def _firmware():
+    import shutil, subprocess
+    cc = shutil.which("c++")
+    if not cc: return None
+    exe = os.path.join(tempfile.mkdtemp(), "bagger")
+    subprocess.run([cc, "-std=c++11", "-Wall", "-Wextra", "-Werror", "-o", exe, FW], check=True)
+    return exe
+
+def _dump(how="", ticks=900, drop=None):
+    """Start a dump and run app and firmware against each other, 0.1 s at a time."""
+    import subprocess
+    p = subprocess.Popen([_dump.exe, "plant", how], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+    bag, got, notes, top = dict(attached=True, fitted=True, state="releasing", t=0.0, open_s=0.0, tries=0, fill_pct=75.0), None, [], 0.0
+    try:
+        for k in range(ticks):
+            p.stdin.write(bagger_link.encode(k, *bagger_link.order_for(bag))); p.stdin.flush()
+            got = bagger_link.decode(p.stdout.readline()); assert got and got["seq"] == k
+            bag, note = bagger_link.tick(bag, None if drop and k > drop else got, .1)
+            top = max(top, got["lift_mm"] or 0)
+            if note: notes.append(note)
+            if bag["state"] == "idle": break
+    finally: p.stdin.close(); p.wait()
+    return bag, notes, top
+
+def test_bagger_firmware():
+    import subprocess
+    _dump.exe = _firmware()
+    if not _dump.exe: print("    (no C++ compiler: skipped)"); return
+    subprocess.run([_dump.exe], check=True, stdout=subprocess.DEVNULL)
+    bag, notes, top = _dump(); assert bag["empty"] and top > 180 and not attachments.not_closed(bag), (bag, notes)
+    bag, notes, top = _dump("jam"); assert "straining" in " ".join(notes) and "NOT dumped" in notes[-1] and top < 70 and bag["fill_pct"] == 75, notes
+    bag, notes, top = _dump("nopos"); assert top == 0 and "no lift position" in " ".join(notes), notes
+    bag, notes, top = _dump("stuckdoor"); assert "door" in notes[-1] and not attachments.can_run_with_bagger({"bagger": bag})[0], notes
+    bag, notes, top = _dump("wet", 3000); assert sum("tipping again" in n for n in notes) == 2 and "by hand" in notes[-1], notes
+    bag, notes, top = _dump(drop=60); assert "not answering" in notes[-1] and not attachments.can_run_with_bagger({"bagger": bag})[0], notes
+
+def test_bagger_link_protocol():
+    assert bagger_link.encode(7, -1, True) == "C,7,-1,1*%02X\n" % bagger_link._xor("C,7,-1,1")
+    for junk in ("", "S,1", "S,1,0,1,1,0.0,221.0,0.0,0*00", "S,1,0,1,1,zz,221.0,0.0,0*" + "%02X" % bagger_link._xor("S,1,0,1,1,zz,221.0,0.0,0")):
+        assert bagger_link.decode(junk) is None, junk
+    assert bagger_link.order_for({"attached": False, "state": "raising"}) == (0, False), "not fitted: never move"
+    assert bagger_link.residual_pct(None) is None and bagger_link.residual_pct(221) == 0 and 99 < bagger_link.residual_pct(221 + 8.8 * 54) < 101
 
 # ---------------------------------------------------------------- bagger
 def test_bagger_fill_and_dump_gates():
