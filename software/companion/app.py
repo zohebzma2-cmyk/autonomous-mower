@@ -19,7 +19,7 @@ NOT a substitute for the physical e-stop.
 """
 import argparse, json, os, threading, time, math, queue, random, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import missions, safety, vision, attachments
+import missions, safety, vision, attachments, coverage
 
 UI_DIR = os.path.join(os.path.dirname(__file__), "..", "ui")
 
@@ -31,6 +31,7 @@ class State:
         self.recording = []                    # taught waypoints being recorded
         self.active_route = []                 # waypoints currently being followed
         self.route_idx = 0
+        self.cut = None                        # coverage.CutMap of the zone being mowed
         self.mav_cmd = None                    # set by mav.py in --mav mode → forwards drive cmds
         self.d = dict(
             connected=True, mode="MANUAL", armed=False, mission="idle",
@@ -45,13 +46,16 @@ class State:
             cameras=["front", "rear"],          # camera feeds available
             mode_options=["MANUAL", "HOLD", "AUTO"],
             taught_points=0, route_id=None, progress=0,   # active route id + % complete
+            touch_up=True, touch_round=0,                 # go back for missed grass when the route ends
+            cut_pct=None, left_m2=None, cut_bounds=None,  # measured: what the deck really passed over
             fence=[], fence_enabled=False, fence_breach=False,   # geofence polygon [[lat,lon],..]
             xte_m=None,                                          # live cross-track error (m)
             engine_hours=0.0, oil_due_h=None, blade_due_h=None,  # maintenance counters
             weather=None,                                        # {temp_c, precip_prob} when --weather
             engine="run", engine_rpm=2800, choke=0.0,            # ignition state machine (off|crank|run)
             tires={"rl": 10.1, "rr": 9.9, "fl": 42.2, "fr": 41.8}, tire_warnings=[],   # TPMS (psi)
-            bagger={"attached": True, "fill_pct": 0.0, "state": "idle", "chute": "latched"},   # power bagger
+            bagger={"attached": True, "fill_pct": 0.0, "state": "idle", "chute": "latched",
+                    "door": "shut", "bins": "down", "lift_mm": 0.0},                        # power bagger
             boom={"angle": 0.0, "blower": False, "trimmer": False},                     # blower/trimmer boom
             sprayer={"attached": False, "tank_pct": attachments.SPRAYER_MAX_FILL_PCT, "pump_duty": 0.0, "spraying": False, "applied_l": 0.0},
             msg="sim: ready",
@@ -218,6 +222,47 @@ def obstacle_log(prev_obstacle, d):
 
 S = State()
 
+# ---------------------------------------------------------------- cut map
+def start_cut_map(route):
+    """A zone with a boundary gets a map of what has been cut. Returns state fields."""
+    S.cut = None
+    if route.get("type") == "coverage" and len(route.get("boundary") or []) >= 3:
+        S.cut = coverage.CutMap(route["boundary"], route.get("keepouts"), (route.get("stats") or {}).get("sweep_deg", 0.0))
+    c = S.cut
+    return dict(touch_round=0, cut_pct=0.0 if c else None, left_m2=c.left_m2 if c else None,
+                cut_bounds=c.bounds() if c else None)
+
+def track_cut(d):
+    """Score one position report. Only counts with the blade on, moving, and the GPS at centimetre accuracy."""
+    c = S.cut
+    if c is None or d.get("mission") != "running":
+        return {}
+    c.mark(d["lat"], d["lon"], d.get("heading") or 0.0,
+           cutting=bool(d.get("blade")) and d.get("gps_fix") == "rtk_fixed")
+    return dict(cut_pct=c.cut_pct, left_m2=c.left_m2)
+
+def strayed(d):
+    """Why to stop, if the mower has driven off the zone it is mowing. Needs no geofence to be drawn."""
+    c = S.cut
+    if c is None or d.get("mission") != "running":
+        return ""
+    far = c.strayed_m(d["lat"], d["lon"])
+    return f"{far:.1f} m outside the zone, stopped. Drive it back by hand" if far else ""
+
+def next_pass(d):
+    """The route is done. Returns (waypoints for the missed grass or [], what to tell the operator)."""
+    c = S.cut
+    if c is None:
+        return [], "mission complete \u2713"
+    if not d.get("blade") or c.left == c.total:
+        return [], "route complete, blade was off: nothing cut"
+    pts = c.touch_up(d["lat"], d["lon"]) if d.get("touch_up") else []
+    if pts:
+        return pts, f"{c.left_m2:g} m\u00b2 missed, going back for it (round {c.rounds})"
+    if c.patches():
+        return [], f"mission complete, {c.left_m2:g} m\u00b2 still standing: see the map"
+    return [], "mission complete, nothing left standing \u2713"
+
 # ---------------------------------------------------------------- command handling
 def handle_command(cmd, args=None):
     """Apply a control command to state. Returns (ok, message)."""
@@ -361,6 +406,10 @@ def handle_command(cmd, args=None):
         S.recording = []
         S.update(mission="idle", msg=f"teach: saved '{name}' ({d['taught_points']} pts)")
         return True, rid or "discarded"
+    if cmd == "touch_up":
+        on = bool((args or {}).get("on"))
+        S.update(touch_up=on, msg="will go back for missed grass" if on else "will not go back for missed grass")
+        return True, "touch_up"
     if cmd == "run_route":
         r = missions.get_route((args or {}).get("id", ""))
         if not r:
@@ -370,7 +419,7 @@ def handle_command(cmd, args=None):
         S.active_route = list(r["points"]); S.route_idx = 0
         lat0, lon0 = r["points"][0]
         S.update(mode="AUTO", mission="running", lat=lat0, lon=lon0,
-                 route_id=r["id"], progress=0,
+                 route_id=r["id"], progress=0, **start_cut_map(r),
                  msg=f"running '{r['name']}' ({len(r['points'])} wpts)")
         return True, "running"
     return False, f"unknown command {cmd}"
@@ -415,7 +464,7 @@ def sim_loop():
         bag = dict(d["bagger"])
         if bag.get("attached"):
             if bag.get("state") not in (None, "idle"):
-                bag["chute"] = attachments.sim_chute(bag)
+                bag = attachments.sim_bagger(bag, 0.2)
                 bag["residual_pct"] = 0.0 if bag["state"] == "latching" else None      # simulated load cell
                 bag, note = attachments.bagger_step(bag, 0.2)
                 if note:
@@ -458,11 +507,17 @@ def sim_loop():
                 upd.update(lat=lat, lon=lon, heading=hdg, speed=SPD,
                            xte_m=missions.cross_track_m([lat, lon], prev, tgt),
                            progress=round(S.route_idx / len(S.active_route) * 100))
+                upd.update(track_cut({**d, **upd}))
                 if reached:
                     S.route_idx += 1
                     if S.route_idx >= len(S.active_route):
-                        upd.update(mission="idle", speed=0.0, progress=100, msg="mission complete ✓")
-                        S.active_route = []
+                        more, note = next_pass({**d, **upd})
+                        if more:
+                            S.active_route, S.route_idx = more, 0
+                            upd.update(msg=note, touch_round=S.cut.rounds)
+                        else:
+                            upd.update(mission="idle", speed=0.0, progress=100, msg=note, blade=False)
+                            S.active_route = []
             else:                                                    # manual start, no route → wander
                 upd.update(speed=SPD, heading=round((d["heading"]+2) % 360, 1))
                 hx = math.cos(math.radians(d["heading"]))
@@ -580,6 +635,9 @@ class H(BaseHTTPRequestHandler):
             if self.path.endswith("/hotspots"):
                 hits = missions.obstacle_hotspots(hits)      # suggested keep-outs
             self._send(200, json.dumps(hits)); return
+        if self.path.startswith("/api/cutmap.png"):
+            if S.cut is None: self._send(404, json.dumps({"error": "no zone running"})); return
+            self._send(200, S.cut.png(), "image/png"); return
         if self.path.startswith("/api/route.plan"):
             from urllib.parse import urlparse, parse_qs
             rid = parse_qs(urlparse(self.path).query).get("id", [""])[0]
@@ -700,7 +758,7 @@ def main():
             raise SystemExit("[companion] --mav needs pymavlink: pip install pymavlink")
         from mav import run_mavlink
         S.update(connected=False, msg=f"waiting for the autopilot on {args.mav}")
-        threading.Thread(target=run_mavlink, args=(args.mav, S, handle_command),
+        threading.Thread(target=run_mavlink, args=(args.mav, S, handle_command, track_cut, next_pass, strayed),
                          daemon=True).start()
         threading.Thread(target=ignition_loop, daemon=True).start()
         # No bagger driver yet: nothing would advance the dump cycle or read the chute switch,

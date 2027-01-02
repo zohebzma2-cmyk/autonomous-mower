@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
 [![Status: being built](https://img.shields.io/badge/status-being%20built-f0883e.svg)](#what-works-and-what-does-not)
-[![Tests](https://img.shields.io/badge/tests-79%2F79-3fb950.svg)](software/tests)
+[![Tests](https://img.shields.io/badge/tests-91%2F91-3fb950.svg)](software/tests)
 [![Autopilot: ArduPilot Rover](https://img.shields.io/badge/autopilot-ArduPilot%20Rover-5ab0ff.svg)](https://ardupilot.org/rover)
 [![Discussions](https://img.shields.io/badge/community-Discussions-3fb950.svg)](https://github.com/zohebzma2-cmyk/autonomous-mower/discussions)
 
@@ -41,7 +41,7 @@ Your browser opens the real control app with a simulated mower. Arm it, draw a l
 
 | | State |
 |---|---|
-| Control app, route planner, safety rules | Runs today in simulation, 79 tests |
+| Control app, route planner, safety rules | Runs today in simulation, 91 tests |
 | ArduPilot setup | Tested against the real Rover 4.7.1 firmware in simulation |
 | Steering controller (ESP32) | Written, compiles, not yet on a mower |
 | Brackets and steering mount | Modelled, collision-checked and stress-checked. **Not yet fitted to a real machine** |
@@ -100,7 +100,7 @@ them. A Raspberry Pi 5 plans routes, reads the sensors and serves the app to a t
 
 **Accuracy** comes from RTK GPS: about ±2 cm position. A second antenna adds heading to about 0.4°, so rows start straight. These are the
 receiver's figures, not measurements from this mower. In simulation the steering actuator matters more than the GPS:
-the 150 lb version misses 12 % of the grass, the faster 110 lb one 4.7 % ([`sim/`](sim/)).
+the 150 lb version misses 10 % of the grass, the faster 110 lb one 4.8 % ([`sim/`](sim/)).
 
 **Safety** is layered so that one failure does not leave it moving:
 

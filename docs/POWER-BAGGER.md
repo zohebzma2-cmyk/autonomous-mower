@@ -33,7 +33,8 @@ Gravely publishes no dimensions for the kit. Ours are read off the manual's pict
 6. Weigh. More than 3 % of a load left means tip again, up to three times. After that it asks a person to clear it.
 7. Only then can it drive or mow.
 
-Steps 1 to 4, 6 and 7 are in the software and tested. **The door and bins-down switches in step 5 are new here and still have to be added.**
+All seven steps are in the software and tested against a simulated bagger. **The code that reads the real switches, position sensor and
+load cell is not written yet.**
 
 ## Actuator
 
@@ -61,8 +62,8 @@ pins need to be captive, not just resting in a slot.
 1.4 times is a thin margin for a machine that lives outdoors. Two ways to get more: move the lower pin so that a stronger, longer
 actuator fits, or tip sooner with less in the bins. Decide after weighing a real full load.
 
-**It is slower than the software expects.** At full load the 3616 moves 10.4 mm/s, so 184 mm takes about 18 s, and the software
-allows 12 s. The driver should go by the position sensor, with a 25 s limit as the fault, instead of by time.
+**It is slow.** At full load the 3616 moves 10.4 mm/s, so 184 mm takes about 18 s. The software goes by the position sensor, not by
+time. Not there after 25 s is a fault.
 
 ## Chute magnets
 

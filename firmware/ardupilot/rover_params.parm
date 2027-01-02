@@ -65,6 +65,8 @@ WP_SPEED,1.4
 ATC_TURN_MAX_G,0.4     # gentle turns (was TURN_MAX_G)
 WP_RADIUS,0.6
 ATC_ACCEL_MAX,1.0
+MOT_THR_MIN,6          # the lap-bar controller ignores +/-25 us (5 %) around neutral. At 0 the autopilot asks for
+                       # less than that near a turn and waits for ever. In sim: 15 min stuck, 12 % missed. At 6: none.
 
 # NOTE: leave PTO/blades DISABLED (SERVO6_FUNCTION,-1) and run the full §11 go/no-go in
 # docs/BUILD.md — jack stands → blades off → open-area teach-and-repeat → blades last.

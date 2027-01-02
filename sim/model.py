@@ -80,10 +80,9 @@ class LapbarController:
         self.t += dt
         if self.t >= 0.01:                                       # the sketch's 100 Hz loop
             self.t = 0.0
-            if fail or abs(pwm - 1500) < 25:
-                self.target = self.POT_MIN + (self.POT_MAX - self.POT_MIN) * self._frac(0.0)
-            else:
-                self.target = self.POT_MIN + (min(max(pwm, 1000), 2000) - 1000) / 1000 * (self.POT_MAX - self.POT_MIN)
+            mid = self.POT_MIN + (self.POT_MAX - self.POT_MIN) * self._frac(0.0)   # POT_*_MID, calibrated
+            u = (min(max(pwm, 1000), 2000) - 1500) / 500
+            self.target = mid if fail or abs(pwm - 1500) < 25 else mid + u * (self.POT_MAX - mid if u > 0 else mid - self.POT_MIN)
             e = self.target - self.pot()
             if abs(e) < self.POS_DB:
                 self.duty = 0

@@ -6,6 +6,14 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
 ## Unreleased
 **Power bagger that empties itself, a trimmer that reaches the grass, outdoor films**
 
+- **Safety: "stop" now stops.** The lap-bar firmware took halfway along the actuator as neutral. On this linkage that is 4 % forward,
+  a 0.1 m/s creep, in the lost-signal failsafe too. Neutral is now a calibrated point (`POT_L_MID`, `POT_R_MID`). **Reflash and calibrate**
+- **The app goes back for missed grass.** It maps what the deck has really cut, shows it live, and plans extra passes until nothing
+  is left or another try would not help. It only counts grass with the blade on and the GPS at centimetre accuracy
+- **The app stops a mower that drives more than 4 m out of its zone**, with or without a geofence, and switches the blade off when a job ends
+- **It no longer waits for ever at the last waypoint.** ArduPilot can stop a few centimetres short and never report the route done
+- `MOT_THR_MIN` is now 6. At 0 the mower could stand still for ever near a turn
+- **Bagger: door and bins-down switches** join the chute switch, and the lift follows its position sensor instead of a timer. Tests 79 → **91**
 - **The bagger could not have worked.** The old bins were closed boxes: tipping them moved the clippings around inside. They now
   have one full-width rear door that unlatches as they tip, and a floor sloped 15° towards it. `sim/clippings_dump.py`
   measures what stays behind: nothing from dry to soaked, 0.7 % with grass pasted to the walls
@@ -14,7 +22,7 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
 - **Software never assumes the bins are empty:** it weighs them after every dump, tips again up to three times, then asks for
   help. Without a load cell it says so. A lift that was cut short no longer resets the fill level. Tests 77 → **79**
 - **Dump actuator corrected.** The 150 lb unit cannot lift a wet load (about 157 lb needed). The cycle was timed at 3 s per
-  lift, faster than any actuator that strong; now 12 s
+  lift, faster than any actuator that strong
 - **Trimmer boom redesigned.** The head was fixed 54 cm up. The arm now lifts and lowers it to the grass
 - **Films rendered outdoors** (`cad/render_field.py`): mowing from a logged ArduPilot run, dumping from the clippings
   physics, trimming posed by hand. They replace the old simulation replay. The mowing film now shows a whole lawn cut edge to edge, from a new

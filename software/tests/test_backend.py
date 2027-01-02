@@ -17,7 +17,7 @@ _tmp = tempfile.mkdtemp()
 missions.DATA = _tmp
 missions.FILE = os.path.join(_tmp, "missions.json")
 
-import app, safety, vision, mav, attachments
+import app, safety, vision, mav, attachments, coverage
 
 SQUARE = [[42.8060, -71.3675], [42.8060, -71.3670],
           [42.8064, -71.3670], [42.8064, -71.3675]]   # ~44m x 41m
@@ -496,6 +496,126 @@ def test_tpms_warnings():
     w = attachments.tpms_warnings({"fl": 55.0})
     assert w and "high" in w[0]
 
+# ---------------------------------------------------------------- cut map + touch-up
+FLOWERS = [[42.80615, -71.36735], [42.80615, -71.3673], [42.8062, -71.3673], [42.8062, -71.36735]]
+
+def _drive(m, pts, pos, wobble=0.0):
+    """Drive a route tick by tick with a sideways weave, scoring it like telemetry would."""
+    import math
+    lat, lon = pos; d = 0.0
+    for t in pts:
+        done = False
+        while not done:
+            lat, lon, h, done = missions.step_towards(lat, lon, t, .28); d += .28
+            o, k = wobble * math.sin(d / 2.5), math.radians(h)
+            m.mark(lat - math.sin(k) * o / 111320, lon + math.cos(k) * o / 81700, h)
+    return lat, lon
+
+def _zone(keepouts=()):
+    rid, pts = missions.plan_coverage_turns("t", SQUARE, keepouts=list(keepouts))
+    return missions.get_route(rid), pts
+
+def test_cut_map_counts_only_what_the_deck_passed():
+    m = coverage.CutMap([[42.8060, -71.3675], [42.8060, -71.36738], [42.8061, -71.36738], [42.8061, -71.3675]])   # 9.8 x 11.1 m
+    assert abs(m.left_m2 - 109) < 2 and m.cut_pct == 0
+    n0 = m.left_m2
+    for i in range(9): m.mark(42.80602 + i * 5e-6, -71.36744, 0.0)
+    a = n0 - m.left_m2; assert 5.5 < a < 6.8, f"(4.45 + 0.46) m x 1.26 m: {a}"
+    left = m.left; m.mark(42.80606, -71.3674, 0.0, cutting=False); m.mark(42.80603, -71.3674, 0.0, cutting=False)
+    assert m.left == left, "blade off cuts nothing"
+    m.mark(42.80602, -71.36748, 0.0); one = m.left; m.mark(42.80608, -71.36741, 0.0)
+    assert one - m.left < 80, "a jump in position is not a mowed line"
+
+def test_touch_up_finishes_a_sloppy_lawn():
+    for beds in ((), (FLOWERS,)):
+        r, pts = _zone(beds); m = coverage.CutMap(SQUARE, list(beds), r["stats"]["sweep_deg"])
+        pos = _drive(m, pts, pts[0], wobble=.2); first = m.left_m2; assert first > 20, "the weave should leave strips"
+        while True:
+            more = m.touch_up(*pos)
+            if not more: break
+            pos = _drive(m, more, pos, wobble=.1)
+        assert m.left_m2 < .6 and m.rounds <= coverage.MAX_ROUNDS, (first, m.left_m2, m.rounds)
+
+def test_touch_up_gives_up_when_it_does_not_help():
+    m = coverage.CutMap(SQUARE); n = 0
+    while m.touch_up(*SQUARE[0]): n += 1              # never marks anything: the blade is not cutting
+    assert n == 1, n
+
+def test_touch_up_keeps_the_deck_out_of_beds():
+    import math, random
+    R, worst = random.Random(3), 0.0
+    m = coverage.CutMap(SQUARE, [FLOWERS])
+    for _ in range(25):
+        m.grid = bytearray(2 if v else 0 for v in m.grid)
+        for _ in range(5):
+            i, j = R.randrange(m.nx - 9), R.randrange(m.ny - 6)
+            for o in ((j + b) * m.nx + i + a for a in range(8) for b in range(5)):
+                if m.grid[o]: m.grid[o] = 1
+        for a, b in m._passes():
+            L = math.dist(a, b) or 1; ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+            for k in range(11):
+                x, y = a[0] + (b[0] - a[0]) * k / 10, a[1] + (b[1] - a[1]) * k / 10
+                for f in (.42, .88):
+                    for s in (-.66, 0, .66):
+                        p = (x + f * ux - s * uy, y + f * uy + s * ux)
+                        worst = max([worst] + [missions._edge_dist(p, h) for h in m.holes if missions._inside(p, h)])
+    assert worst <= coverage.OVER_BED_M + .05, worst
+
+def test_app_goes_back_then_says_done():
+    reset(); r, pts = _zone(); app.S.update(armed=True, blade=True, gps_fix="rtk_fixed")
+    assert app.handle_command("run_route", {"id": r["id"]})[0]
+    s = app.S.snapshot(); assert s["cut_pct"] == 0.0 and s["left_m2"] > 1700 and len(s["cut_bounds"]) == 2
+    assert app.S.cut.png()[:4] == b"\x89PNG"
+    pos = _drive(app.S.cut, pts, pts[0], wobble=.2)
+    d = {**app.S.snapshot(), "lat": pos[0], "lon": pos[1]}
+    off, note = app.next_pass({**d, "touch_up": False}); assert not off and "still standing" in note
+    off, note = app.next_pass({**d, "blade": False}); assert not off and "blade was off" in note
+    more, note = app.next_pass(d); assert more and "going back" in note, note
+    for v in ("rtk_float", "3d"):                      # not accurate enough to claim a cut
+        app.S.cut.prev = None; n = app.S.cut.left; app.track_cut({**d, "mission": "running", "gps_fix": v}); assert app.S.cut.left == n
+    _drive(app.S.cut, more, pos)
+    while more: more, note = app.next_pass(d)
+    assert "nothing left" in note or "still standing" in note
+    assert app.handle_command("touch_up", {"on": False})[0] and app.S.snapshot()["touch_up"] is False
+
+def test_stops_when_it_leaves_the_zone():
+    m = coverage.CutMap(SQUARE); lat, lon = SQUARE[0]; far = 1 / 111320
+    assert m.strayed_m(lat - 30 * far, lon) == 0, "on its way from the garage"
+    mid = [sum(p[i] for p in SQUARE) / len(SQUARE) for i in (0, 1)]
+    assert m.strayed_m(*mid) == 0 and m.outside_m(*mid) == 0
+    lo = min(p[0] for p in SQUARE)
+    assert abs(m.outside_m(lo - 2 * far, mid[1]) - 2) < .05 and m.strayed_m(lo - 2 * far, mid[1]) == 0, "a turn swings out 2 m"
+    assert abs(m.strayed_m(lo - 5 * far, mid[1]) - 5) < .05
+    was, app.S.cut = app.S.cut, m
+    try:
+        at = dict(lat=lo - 5 * far, lon=mid[1])
+        assert "outside the zone" in app.strayed({**at, "mission": "running"}) and not app.strayed({**at, "mission": "idle"})
+    finally: app.S.cut = was
+
+def test_lapbar_firmware_stops_at_true_neutral():
+    """Halfway along the actuator is not neutral: the machine crept at 0.1 m/s when told to stop."""
+    import re
+    ino = open(os.path.join(os.path.dirname(__file__), "..", "..", "firmware", "lapbar_controller", "lapbar_controller.ino")).read()
+    assert "fail ? POT_L_MID" in ino and "fail ? POT_R_MID" in ino and "return potMid" in ino
+    assert not re.search(r"MIN\s*\+\s*(POT_|pot)\w*MAX\)\s*/\s*2", ino), "the midpoint must not come back"
+
+def test_mavlink_route_done():
+    class M:
+        def __init__(self, t, **k): self.t = t; self.__dict__.update(k)
+        def get_type(self): return self.t
+    assert not mav.route_done(M("MISSION_ITEM_REACHED", seq=4), 5) and mav.route_done(M("MISSION_ITEM_REACHED", seq=5), 5)
+    assert mav.route_done(M("STATUSTEXT", text="Mission Complete"), 5) and not mav.route_done(M("STATUSTEXT", text="Arming motors"), 5)
+    assert not mav.route_done(M("STATUSTEXT", text="Mission Complete"), None), "no route of ours running"
+
+def test_mavlink_standstill():
+    end, far = [42.8062, -71.3672], [42.8063, -71.3672]
+    s = mav.Standstill(); near = (end[0] + .15 / 111320, end[1])
+    assert [s.step(*near, t, 52, 52, end) for t in (0, 3, 5)] == ["", "", "arrived"]
+    s = mav.Standstill(); assert [s.step(*near, t, 30, 52, end) for t in (0, 5, 21, 25)] == ["", "", "stuck", ""], "mid-route: say so, once"
+    s = mav.Standstill(); assert [s.step(*far, t, 52, 52, end) for t in (0, 5)] == ["", ""], "11 m short is not there"
+    s = mav.Standstill(); assert not any(s.step(end[0] + t * .5 / 111320, end[1], t, 52, 52, end) for t in range(40)), "moving"
+    s = mav.Standstill(); assert not any(s.step(*near, t, 52, None, end) for t in range(60)), "no route running"
+
 # ---------------------------------------------------------------- bagger
 def test_bagger_fill_and_dump_gates():
     f = attachments.bagger_fill_step(0.0, True, 100, 60)
@@ -505,13 +625,17 @@ def test_bagger_fill_and_dump_gates():
     ok, why = attachments.can_dump({"speed": 0, "blade": True}); assert not ok
     ok, _ = attachments.can_dump({"speed": 0, "blade": False, "bagger": {"state": "idle"}}); assert ok
 
-def _run_dump(chute_fn, start=None, limit=600, left=(0.0,)):
+def _run_dump(chute_fn, start=None, limit=900, left=(0.0,), **fake):
+    """Run a dump on simulated sensors. fake: door/bins/lift_mm = a function of bag that overrides that reading."""
     bag, seen, notes = start or {"attached": True, "state": "releasing", "chute": "latched", "fill_pct": 80.0}, [], []
     left = list(left)
     for _ in range(limit):
-        bag["chute"] = chute_fn(bag)
+        chute = chute_fn(bag)
+        bag = attachments.sim_bagger(bag, 0.2); bag["chute"] = chute
+        seen_by = {k: f(bag) for k, f in fake.items()}; true_lift = bag["lift_mm"]; bag.update(seen_by)
         if bag["state"] == "dumping": bag["residual_pct"] = left[min(seen.count("dumping") - 1, len(left) - 1)] if "dumping" in seen else left[0]
         bag, note = attachments.bagger_step(bag, 0.2)
+        if "lift_mm" in fake: bag["lift_mm"] = true_lift            # the bins themselves still move
         if note: notes.append(note)
         if not seen or seen[-1] != bag["state"]: seen.append(bag["state"])
         if bag["state"] == "idle": break
@@ -598,6 +722,32 @@ def test_dump_never_claims_empty_without_checking():
     assert bag["state"] == "idle" and "by hand" in notes[-1]
     bag, _, notes = _run_dump(attachments.sim_chute, left=(None,))
     assert bag["empty"] is None and "look inside" in notes[-1], "no load cell: never say empty"
+
+def test_lift_goes_by_position_not_time():
+    for fill, lo, hi in ((0.0, 11, 13), (100.0, 17, 19)):
+        bag, n = attachments.sim_bagger({"state": "raising", "chute": "open", "fill_pct": fill}, 0.0), 0
+        while bag["state"] == "raising": bag, _ = attachments.bagger_step(attachments.sim_bagger({**bag, "chute": "open"}, 0.2), 0.2); n += 1
+        assert lo < n * .2 < hi, f"{fill}% full: {n*.2:.1f} s"
+    bag, seen, notes = _run_dump(attachments.sim_chute, lift_mm=lambda b: min(b["lift_mm"], 90.0))     # jams half way
+    assert "dumping" not in seen and "stuck at 90" in " ".join(notes) and bag["fill_pct"] == 80.0, (seen, notes)
+    _, seen, notes = _run_dump(attachments.sim_chute, lift_mm=lambda b: None)                          # sensor unplugged
+    assert "dumping" not in seen and "no lift position" in " ".join(notes), notes
+
+def test_door_and_bins_switches_block_driving():
+    for k, bad in (("door", "open"), ("bins", "up")):
+        bag, _, notes = _run_dump(attachments.sim_chute, **{k: lambda b, bad=bad: bad})
+        assert bag["state"] == "idle" and "FAULT" in notes[-1] and not bag.get("empty"), (k, notes)
+        ok, why = attachments.can_run_with_bagger({"bagger": bag}); assert not ok and k in why, why
+        assert not attachments.can_hitch_sprayer({"bagger": bag})[0]
+    assert "clippings in the door" in _run_dump(attachments.sim_chute, door=lambda b: "open")[2][-1]
+
+def test_estop_mid_lift_stays_blocked_then_recovers():
+    reset(); app.S.update(bagger={"attached": True, "fill_pct": 80.0, "state": "raising", "chute": "open", "t": 5.0, "lift_mm": 90.0, "door": "open", "bins": "up"})
+    app.handle_command("estop"); app.handle_command("clear_estop")
+    b = app.S.snapshot()["bagger"]; assert b["lift_mm"] == 90.0 and not attachments.can_run_with_bagger({"bagger": b})[0], "bins are still up"
+    assert app.handle_command("bagger_dump")[0]
+    bag, seen, _ = _run_dump(attachments.sim_chute, start=app.S.snapshot()["bagger"])
+    assert bag["bins"] == "down" and bag["empty"] and attachments.can_run_with_bagger({"bagger": bag})[0], (bag, seen)
 
 def test_aborted_lift_keeps_the_load():
     lost = lambda b: "open" if b["state"] in ("releasing",) or (b["state"] == "raising" and b["t"] < 1) else ("latched" if b["state"] == "latching" else "x")

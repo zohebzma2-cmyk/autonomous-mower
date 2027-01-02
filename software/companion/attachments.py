@@ -74,8 +74,14 @@ def can_crank(d: dict) -> tuple:
 # electric-actuator dump pivot. Fill is estimated from blade-on time scaled
 # by camera grass coverage until a bin-full sensor exists.
 BAGGER_FULL_MIN = 18.0         # minutes of heavy cut to fill the bins (tune on grass)
-# 184 mm of actuator travel at about 15 mm/s. The old 3 s lift needed a speed no actuator that strong has.
-DUMP_RAISE_S, DUMP_HOLD_S, DUMP_LOWER_S = 12.0, 3.0, 12.0
+# The lift goes by the actuator's position sensor, not by time: 184 mm takes about 12 s empty and 18 s
+# full (docs/POWER-BAGGER.md). The clock is only there to catch a lift that is stuck.
+LIFT_STROKE_MM = 184.0
+LIFT_TOL_MM = 3.0              # this close to either end counts as there
+LIFT_TIMEOUT_S = 25.0
+DUMP_HOLD_S = 3.0
+LIFT_MM_S_EMPTY, LIFT_MM_S_FULL = 15.3, 10.2      # simulator only
+DOOR_OPENS_MM = 12.0           # about 3 deg of tip unlatches the rear door (simulator only)
 
 # Nothing may be left in the bins: a load-cell pin under the dump actuator weighs them once they
 # are back down. More than this much of a full load still inside = tip again, then tell the operator.
@@ -143,21 +149,27 @@ def can_set_bagger(d: dict, fitted: bool, counterweight: bool = False) -> tuple:
     return True, None
 
 def bagger_busy(d: dict) -> bool:
-    """True while a fitted bagger is mid-dump or its chute is not latched."""
+    """True while a fitted bagger is mid-dump, or any of its three switches says it is not closed up."""
     bag = d.get("bagger") or {}
     if not bag.get("attached"):
         return False
-    return bag.get("state") not in (None, "idle") or bag.get("chute", "latched") != "latched"
+    return bag.get("state") not in (None, "idle") or bool(not_closed(bag))
+
+def not_closed(bag: dict) -> list:
+    """Which of the three switches (chute, door, bins) do not read closed."""
+    return [n for n, k, want in (("chute", "chute", "latched"), ("door", "door", "shut"), ("bins", "bins", "down"))
+            if bag.get(k, want) != want]
 
 def can_run_with_bagger(d: dict) -> tuple:
     """Driving and mowing both need the bins down and the chute closed."""
     if bagger_busy(d):
-        return False, "bagger bins up or chute open, run the dump cycle to re-latch it"
+        return False, "bagger not closed up (%s), run the dump cycle to close it" % (", ".join(not_closed(d.get("bagger") or {})) or "dumping")
     return True, None
 
 def bagger_step(bag: dict, dt_s: float) -> tuple:
     """Advance the dump cycle: releasing -> raising -> dumping -> lowering -> latching -> idle.
-    bag["chute"] is the reed-switch reading ("latched" or "open"). Returns (bag, message)."""
+    Readings it goes by: bag["chute"] "latched"/"open", bag["door"] "shut"/"open", bag["bins"] "down"/"up",
+    bag["lift_mm"] how far the actuator is out (None = no reading). Returns (bag, message)."""
     bag = dict(bag)
     state = bag.get("state")
     if state in (None, "idle"):
@@ -176,18 +188,31 @@ def bagger_step(bag: dict, dt_s: float) -> tuple:
         if chute != "open":                    # sensor changed its mind mid-lift: go back down
             bag.update(state="lowering", t=0.0)
             return bag, "bagger FAULT: chute sensor lost, lowering bins"
-        if t >= DUMP_RAISE_S:
+        lift = bag.get("lift_mm")
+        if lift is None:                       # blind: never push on without knowing where the bins are
+            bag.update(state="lowering", t=0.0)
+            return bag, "bagger FAULT: no lift position reading, lowering bins"
+        if lift >= LIFT_STROKE_MM - LIFT_TOL_MM:
             bag.update(state="dumping", t=0.0)
+        elif t >= LIFT_TIMEOUT_S:
+            bag.update(state="lowering", t=0.0)
+            return bag, f"bagger FAULT: lift stuck at {lift:.0f} of {LIFT_STROKE_MM:.0f} mm, lowering bins"
     elif state == "dumping" and t >= DUMP_HOLD_S:
         bag.update(state="lowering", t=0.0, tipped=True)
-    elif state == "lowering" and t >= DUMP_LOWER_S:
-        bag.update(state="latching", t=0.0)
+    elif state == "lowering":
+        if bag.get("bins", "down") == "down" and (bag.get("lift_mm") or 0.0) <= LIFT_TOL_MM:
+            bag.update(state="latching", t=0.0)
+        elif t >= LIFT_TIMEOUT_S:
+            bag.update(state="idle", t=0.0)
+            return bag, "bagger FAULT: bins did not come all the way down, blade and drive blocked"
     elif state == "latching":
-        if chute == "latched":
+        if not not_closed(bag):
             return _check_empty(bag)
         if t >= CHUTE_TIMEOUT_S:
+            stuck = not_closed(bag)
             bag.update(state="idle", t=0.0)
-            return bag, "bagger FAULT: chute did not re-latch, blade and drive blocked"
+            return bag, ("bagger FAULT: %s did not close, blade and drive blocked%s" % (
+                " and ".join(stuck), ". Look for clippings in the door" if "door" in stuck else ""))
     return bag, None
 
 def _check_empty(bag: dict) -> tuple:
@@ -215,6 +240,19 @@ def sim_chute(bag: dict) -> str:
     if bag.get("state") == "latching" and bag.get("t", 0.0) >= 0.4:
         return "latched"
     return str(bag.get("chute", "latched"))
+
+def sim_bagger(bag: dict, dt_s: float) -> dict:
+    """Simulated readings for one tick: chute reed, lift position, door and bins-down switches."""
+    bag = dict(bag, chute=sim_chute(bag))
+    full = min(100.0, max(0.0, bag.get("fill_pct", 0.0))) / 100.0
+    lift, v = bag.get("lift_mm", 0.0) or 0.0, LIFT_MM_S_EMPTY + (LIFT_MM_S_FULL - LIFT_MM_S_EMPTY) * full
+    if bag.get("state") == "raising":
+        lift = min(LIFT_STROKE_MM, lift + v * dt_s)
+    elif bag.get("state") == "lowering":
+        lift = max(0.0, lift - LIFT_MM_S_EMPTY * dt_s)
+    bag.update(lift_mm=round(lift, 2), door="open" if lift > DOOR_OPENS_MM else "shut",
+               bins="down" if lift <= LIFT_TOL_MM else "up")
+    return bag
 
 # ---------------------------------------------------------------- blower / trimmer boom
 # A rotating boom on the front corner carries a 12/24V blower volute and a

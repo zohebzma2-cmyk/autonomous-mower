@@ -7,7 +7,7 @@
  * runs a PID, and drives a BTS7960 H-bridge until each lap bar is at position.
  *
  * FAIL-TO-NEUTRAL (safety): if the e-stop opens OR the FC pulse train is lost
- * (> FAILSAFE_MS), both bars are driven to NEUTRAL (center) and the drivers are
+ * (> FAILSAFE_MS), both bars are driven to NEUTRAL (POT_x_MID) and the drivers are
  * disabled, so the hydros return to neutral and the machine coasts to a stop.
  *
  * Board: ESP32 DevKit (38-pin).  Drivers: 2x BTS7960 (IBT-2).
@@ -38,6 +38,10 @@ const int   PWM_MIN = 1000, PWM_MID = 1500, PWM_MAX = 2000;  // FC servo PWM (us
 const int   PWM_DEADBAND = 25;          // us around mid = neutral
 const int   POT_L_MIN = 200, POT_L_MAX = 3900;   // CAL: pot raw at full-retract/extend
 const int   POT_R_MIN = 200, POT_R_MAX = 3900;   // CAL each actuator
+// CAL: pot raw with the bar in its TRUE neutral (wheels still, engine running, on jack stands).
+// It is not the midpoint: the actuator pulls on an arc, so halfway along the stroke is about 4 %
+// forward on this linkage, and the machine creeps. 1974 is the CAD linkage's value; measure yours.
+const int   POT_L_MID = 1974, POT_R_MID = 1974;
 const float KP = 6.0, KI = 0.0, KD = 0.4;        // PID (start P-only; add D to damp)
 const int   POS_DEADBAND = 30;          // raw counts: stop hunting near target
 const int   DUTY_MAX = 230;             // cap H-bridge duty (0-255)
@@ -104,9 +108,11 @@ int step(PID &s, int target, int actual) {
   return duty;
 }
 
-int targetFromPwm(int us, int potMin, int potMax) {
-  if (abs(us - PWM_MID) < PWM_DEADBAND) return (potMin + potMax) / 2;   // neutral
-  return map(constrain(us, PWM_MIN, PWM_MAX), PWM_MIN, PWM_MAX, potMin, potMax);
+// Each side of neutral is scaled on its own, so 1500 us is always the calibrated neutral.
+int targetFromPwm(int us, int potMin, int potMid, int potMax) {
+  us = constrain(us, PWM_MIN, PWM_MAX);
+  if (abs(us - PWM_MID) < PWM_DEADBAND) return potMid;
+  return us < PWM_MID ? map(us, PWM_MIN, PWM_MID, potMin, potMid) : map(us, PWM_MID, PWM_MAX, potMid, potMax);
 }
 
 void setup() {
@@ -134,8 +140,8 @@ void loop() {
   digitalWrite(PIN_DRIVE_EN, estop ? LOW : HIGH);
 
   int potL = analogRead(PIN_POT_L), potR = analogRead(PIN_POT_R);
-  int tgtL = fail ? (POT_L_MIN+POT_L_MAX)/2 : targetFromPwm(pulseL, POT_L_MIN, POT_L_MAX);
-  int tgtR = fail ? (POT_R_MIN+POT_R_MAX)/2 : targetFromPwm(pulseR, POT_R_MIN, POT_R_MAX);
+  int tgtL = fail ? POT_L_MID : targetFromPwm(pulseL, POT_L_MIN, POT_L_MID, POT_L_MAX);
+  int tgtR = fail ? POT_R_MID : targetFromPwm(pulseR, POT_R_MIN, POT_R_MID, POT_R_MAX);
 
   if (fail) {                                          // FAIL-TO-NEUTRAL
     enableAll();                                       // keep bridges live just long enough

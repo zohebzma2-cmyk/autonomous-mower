@@ -33,8 +33,13 @@ ap.add_argument("--length", type=float, default=18); ap.add_argument("--spacing"
 ap.add_argument("--param", action="append", default=[]); ap.add_argument("--log"); ap.add_argument("--inst", type=int, default=7)
 ap.add_argument("--act-speed", type=float, default=1.0, help="actuator speed multiplier")
 ap.add_argument("--whole", action="store_true", help="a whole lawn: the rows, then laps around the edge, as the planner does")
+ap.add_argument("--app", action="store_true", help="a whole lawn planned, scored and touched up by the companion app's own code")
+ap.add_argument("--lawn", type=float, nargs=2, metavar=("N", "E"), help="with --app: lawn size in metres")
 ap.add_argument("--timeout", type=float, default=300)
-o = ap.parse_args()
+o = ap.parse_args(); o.whole = o.whole or o.app
+if o.app:
+    sys.path.insert(0, os.path.join(str(ROOT), "software", "companion")); import coverage, missions
+    missions.DATA = tempfile.mkdtemp(); missions.FILE = os.path.join(missions.DATA, "missions.json")       # not the user's routes
 AP = os.environ.get("ARDUPILOT", os.path.expanduser("~/Developer/ardupilot"))
 d = dims()
 ASSUME["act_v_free"] *= o.act_speed; ASSUME["act_v_load"] *= o.act_speed
@@ -75,6 +80,8 @@ EDGE, TURN = .42, 2.5                                            # lap centre fr
 
 def lawn():
     """North and east limits of the --whole lawn. The first row is straight ahead of the machine."""
+    if o.app and o.lawn:
+        return -1.5, o.lawn[0] - 1.5, -1.5, o.lawn[1] - 1.5
     return .5, .5 + 2 * TURN + o.length, -TURN + .4, (o.rows - 1) * o.spacing + TURN - .4
 
 
@@ -109,6 +116,24 @@ def swept(L):
         fn, fe = n - r[1], e - r[2]
         cut |= (np.abs(fn * c + fe * si - dx) < half) & (np.abs(-fn * si + fe * c) < hw)
     return n, e, cut
+
+
+def over(L):
+    """How far the machine (or, on a whole lawn, the deck's corners) went past the edge, in metres."""
+    if not o.whole:
+        return max(-L[:, 2].min(), L[:, 2].max() - (o.rows - 1) * o.spacing)
+    n0, n1, e0, e1 = lawn(); c, s = np.cos(L[:, 3]), -np.sin(L[:, 3]); dx, hw = d["deck_x"] / 1000, d["deck_w"] / 2000
+    return max(max((n0 - n).max(), (n - n1).max(), (e0 - e).max(), (e - e1).max()) for a in (dx - .23, dx + .23) for b in (-hw, hw)
+               for n, e in [(L[:, 1] + a * c - b * s, L[:, 2] + a * s + b * c)])
+
+
+def stuck(L):
+    """Seconds spent standing still for more than 4 s at a time in the middle of a route."""
+    t, still, total = L[:, 0], np.abs(L[:, 4]) < .03, 0.0
+    edges = np.flatnonzero(np.diff(np.r_[0, still.astype(int), 0]))
+    for a, b in zip(edges[::2], edges[1::2]):
+        total += max(0.0, t[min(b, len(t) - 1)] - t[a] - 4)
+    return total
 
 
 def touch_up(n, e, here):
@@ -159,7 +184,16 @@ def main():
                 m.mav.mission_item_int_send(1, 1, q.seq, mv.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, mv.MAV_CMD_NAV_WAYPOINT, 0, 1, 0, 0, 0, 0,
                                             int((HOME[0] + n / MLAT) * 1e7), int((HOME[1] + e / MLON) * 1e7), 0)
 
-        pts = mission() + (laps() if o.whole else []); upload(pts)
+        app = None
+        if o.app:
+            n0, n1, e0, e1 = lawn(); ll = lambda n, e: [HOME[0] + n / MLAT, HOME[1] + e / MLON]
+            rid, route = missions.plan_coverage_turns("sim", [ll(n0, e0), ll(n0, e1), ll(n1, e1), ll(n1, e0)], spacing=o.spacing)
+            st = missions.get_route(rid)["stats"]; app = coverage.CutMap(missions.get_route(rid)["boundary"], None, st["sweep_deg"])
+            pts = [((a - HOME[0]) * MLAT, (b - HOME[1]) * MLON) for a, b in route]
+            print(f"   planned: {st}", file=sys.stderr)
+        else:
+            pts = mission() + (laps() if o.whole else [])
+        upload(pts)
         for _ in range(30):
             m.mav.command_long_send(1, 1, mv.MAV_CMD_COMPONENT_ARM_DISARM, 0, 1, 21196, 0, 0, 0, 0, 0)
             m.recv_match(type="COMMAND_ACK", blocking=True, timeout=3)
@@ -168,7 +202,12 @@ def main():
         def drive(pts):
             m.set_mode("AUTO"); seq = 0
             while physics.t - t0 < o.timeout and time.time() - w0 < 240:
-                x = m.recv_match(type=["MISSION_CURRENT", "MISSION_ITEM_REACHED", "STATUSTEXT"], blocking=True, timeout=0.3)
+                x = m.recv_match(type=["MISSION_CURRENT", "MISSION_ITEM_REACHED", "STATUSTEXT", "GLOBAL_POSITION_INT"], blocking=True, timeout=0.3)
+                if x and x.get_type() == "GLOBAL_POSITION_INT":                    # what the app gets: the autopilot's own estimate
+                    here[:] = [x.lat / 1e7, x.lon / 1e7]
+                    if app:
+                        app.mark(*here, x.hdg / 100)
+                    continue
                 if seq >= len(pts) - 1 and log and math.dist(log[-1][1:3], pts[-1]) < 1.0:
                     return len(pts)                              # at the last point (it can sit just short, inside the bar deadband)
                 if x and x.get_type() == "MISSION_ITEM_REACHED":
@@ -179,13 +218,15 @@ def main():
                     return len(pts)
             return seq
 
-        t0 = physics.t; w0 = time.time(); seq = drive(pts)
+        here = list(HOME[:2]); t0 = physics.t; w0 = time.time(); seq = drive(pts)
         while o.whole and seq >= len(pts):                       # go back over whatever was missed
-            n, e, cut = swept(np.array([r for r in log if r[0] > t0])); again = touch_up(n[~cut], e[~cut], log[-1][1])
-            print(f"   {physics.t - t0:4.0f} s   missed {(~cut).sum() * .0016:.2f} m2   {len(again) // 2} more passes", file=sys.stderr)
+            m.set_mode("HOLD")                                   # as the app does: bars to true neutral while it plans
+            n, e, cut = swept(np.array([r for r in log if r[0] > t0])); again = touch_up(n[~cut], e[~cut], log[-1][1]) if not app else \
+                [((a - HOME[0]) * MLAT, (b - HOME[1]) * MLON) for a, b in app.touch_up(*here)]
+            print(f"   {physics.t - t0:4.0f} s   missed {(~cut).sum() * .0016:.2f} m2   {len(again) // 2} more passes" + (f"   app thinks {app.left_m2:.2f} m2" if app else ""), file=sys.stderr)
             if not again:
                 break
-            m.set_mode("HOLD"); upload(again)
+            upload(again)
             if drive(again) < len(again):
                 seq = 0
         L = np.array([r for r in log if r[0] > t0]); T = physics.t - t0
@@ -194,7 +235,7 @@ def main():
     _, _, cut = swept(L)
     print(f"{o.link:5s} x{o.act_speed:g} {' '.join(o.param) or '(repo params)':44s} "
           f"{'finished' if seq >= len(pts) else f'STOPPED at {seq}/{len(pts)}'} {T:4.0f} s   missed grass {100*(1-cut.mean()):4.1f} %   "
-          f"widest excursion {max(-L[:,2].min(), L[:,2].max()-(o.rows-1)*o.spacing)*100:4.0f} cm outside the plot   mean speed {np.abs(L[:,4]).mean():.2f} m/s")
+          f"{'deck' if o.whole else 'widest excursion'} {over(L) * 100:4.0f} cm outside the {'lawn' if o.whole else 'plot'}   stuck {stuck(L):3.0f} s   mean speed {np.abs(L[:,4]).mean():.2f} m/s")
     if o.log:
         np.savez(o.log, L=L, pts=np.array(pts), lawn=np.array(lawn() if o.whole else []))
     return 0 if seq >= len(pts) else 1

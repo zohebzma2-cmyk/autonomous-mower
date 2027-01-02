@@ -101,6 +101,7 @@ svg.mower{position:relative;height:215px;transition:filter .3s}
 .foot{color:#4f5862;font-size:10.5px;text-align:center;margin-top:auto;letter-spacing:.2px}
 .off{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;
   color:var(--mut);font-size:14px;z-index:900}
+.cutmap{image-rendering:pixelated}
 </style></head>
 <body>
 <div class="wrap">
@@ -201,6 +202,7 @@ svg.mower{position:relative;height:215px;transition:filter .3s}
     <button class="btn" id="bagBtn" onclick="toggleBagger()">Bagger</button>
     <button class="btn" id="unhitchBtn" style="display:none" onclick="cmd('sprayer',{attached:false})">Unhitch sprayer</button>
   </div>
+  <div class="row"><button class="btn" id="touchBtn" onclick="cmd('touch_up',{on:!st.touch_up})">Go back for missed grass</button></div>
   <div class="foot" id="svcline" style="text-align:left"></div>
 
   <button class="estop" id="estopBtn" onclick="estop()">EMERGENCY STOP</button>
@@ -210,11 +212,21 @@ svg.mower{position:relative;height:215px;transition:filter .3s}
 
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script>
+let cutLayer=null, cutAt=0;      // measured cut map over the zone, redrawn every 2 s
+function updateCut(s){
+  if(!mapReady) return;
+  if(!s.cut_bounds){ if(cutLayer){ cutLayer.remove(); cutLayer=null; } return; }
+  if(cutLayer && Date.now()-cutAt<2000) return;
+  cutAt=Date.now(); const u='/api/cutmap.png?'+cutAt;
+  if(cutLayer){ cutLayer.setUrl(u); cutLayer.setBounds(s.cut_bounds); }
+  else { cutLayer=L.imageOverlay(u,s.cut_bounds,{interactive:false,className:'cutmap'}).addTo(map);
+    map.fitBounds(s.cut_bounds,{padding:[24,24],maxZoom:21}); }
+}
 let st={}, map, marker, path, pts=[], mapReady=false, planRoute=null, shownRouteId=null, ghost=null, obsLayer=null;
 
 function initMap(lat,lon){
   map=L.map('map',{zoomControl:false,attributionControl:false}).setView([lat,lon],18);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20}).addTo(map);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19}).addTo(map);
   L.control.attribution({prefix:false}).addAttribution('© OpenStreetMap').addTo(map);
   path=L.polyline([],{color:'#2ecd8a',weight:4,opacity:.9}).addTo(map);
   const icon=L.divIcon({className:'',html:
@@ -400,12 +412,13 @@ async function loadPlan(id){
   try{ const r=await (await fetch('/api/route?id='+encodeURIComponent(id))).json();
     if(r&&r.points){ if(planRoute) planRoute.remove();
       planRoute=L.polyline(r.points,{color:'#3a8ddb',weight:3,opacity:.45,dashArray:'4 6'}).addTo(map);
-      map.fitBounds(planRoute.getBounds(),{padding:[30,30],maxZoom:19}); } }catch(e){}
+      map.fitBounds(planRoute.getBounds(),{padding:[30,30],maxZoom:21}); } }catch(e){}
 }
 function updateMap(s){
   if(!mapReady){ initMap(s.lat,s.lon); }
   renderFence(s);
   updateGhost(s);
+  updateCut(s);
   if(s.route_id!==shownRouteId){                    // new run (or cleared) → reset overlays
     shownRouteId=s.route_id; pts=[]; path.setLatLngs([]);
     if(s.route_id) loadPlan(s.route_id);
@@ -508,7 +521,10 @@ function render(s){
     svc.textContent=bits.join('  ·  ');
   }
   let sub = s.mode+' · '+(s.speed??0).toFixed(1)+' m/s';
-  if(s.mission==='running' && s.route_id!=null) sub += ' · '+(s.progress||0)+'% mowed';
+  if(s.mission==='running' && s.route_id!=null) sub += s.cut_pct!=null && s.blade
+    ? ' · '+s.cut_pct.toFixed(1)+'% cut'+(s.touch_round?' · '+s.left_m2+' m² to go':'') : ' · '+(s.progress||0)+'% of the route';
+  const tu=document.getElementById('touchBtn'); tu.classList.toggle('armed',!!s.touch_up);
+  tu.textContent=s.touch_up?'Goes back for missed grass':'Leaves missed grass';
   if(s.mission==='teaching') sub='recording · '+s.taught_points+' pts';
   if(s.estop) sub='tap E-STOP to clear';
   if(s.obstacle) sub='obstacle '+(s.obstacle_range||'')+' m ahead';

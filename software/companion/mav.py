@@ -86,10 +86,48 @@ def upload_mission(m, waypoints, replies, timeout=5):
     return upload_items(m, to_mission_items(waypoints), replies, MISSION_TYPE_MISSION, timeout)
 
 
-def run_mavlink(endpoint, S, _handle_command):
+def route_done(msg, last):
+    """PURE (unit-tested). Does this message say the autopilot has finished a route whose last item is `last`?
+    The mower can stop a little short of the final point, so the firmware's own text counts too."""
+    if last is None:
+        return False
+    if msg.get_type() == "MISSION_ITEM_REACHED":
+        return msg.seq >= last
+    return msg.get_type() == "STATUSTEXT" and "mission complete" in msg.text.lower()
+
+
+ARRIVED_M, ARRIVED_S, STUCK_S = 0.8, 4.0, 20.0        # a little over WP_RADIUS in rover_params.parm
+
+
+class Standstill:
+    """PURE (unit-tested). The autopilot can stop a few centimetres from the last waypoint and never say so, seen
+    in SITL. Feed it every position report. Returns "arrived", "stuck" (once per standstill) or ""."""
+
+    def __init__(self):
+        self.at, self.since, self.told = None, 0.0, False
+
+    def step(self, lat, lon, now, seq, last, end):
+        import math
+        far = lambda a, b: math.hypot((a[0] - b[0]) * 111320.0, (a[1] - b[1]) * 111320.0 * math.cos(math.radians(lat)))
+        if last is None or self.at is None or far((lat, lon), self.at) > 0.1:
+            self.at, self.since, self.told = (lat, lon), now, False
+            return ""
+        still = now - self.since
+        if still > ARRIVED_S and seq >= last and end and far((lat, lon), end) < ARRIVED_M:
+            return "arrived"
+        if still > STUCK_S and not self.told:
+            self.told = True
+            return "stuck"
+        return ""
+
+
+def run_mavlink(endpoint, S, _handle_command, track_cut=lambda d: {}, next_pass=lambda d: ([], "mission complete"),
+                strayed=lambda d: ""):
     import queue
     from pymavlink import mavutil
 
+    route = {"last": None, "seq": 0}              # seq of the running route's final item, and where it is now
+    still = Standstill()
     mission_replies = queue.Queue()               # pump -> upload_mission (single link reader)
     S.update(connected=False, msg=f"connecting {endpoint}…")
     m = mavutil.mavlink_connection(endpoint, autoreconnect=True)
@@ -125,6 +163,7 @@ def run_mavlink(endpoint, S, _handle_command):
             set_mode("HOLD")
             ok = upload_mission(m, pts, mission_replies)
             S.update(msg=f"mission uploaded ({len(pts)} wpts)" if ok else "mission upload FAILED — staying in HOLD")
+            route["seq"], route["last"] = 0, len(pts) if ok else None      # seq 0 is HOME, so the last waypoint is len(pts)
             if ok:
                 set_mode("AUTO")
                 m.mav.command_long_send(m.target_system, m.target_component,
@@ -150,6 +189,21 @@ def run_mavlink(endpoint, S, _handle_command):
             S.update(mission="idle", msg="AUTO refused by the autopilot (no position estimate yet?) — mission not started")
         threading.Thread(target=watch, daemon=True).start()
 
+    def finish():
+        """The route ended: go back for missed grass if the operator is still letting it run."""
+        d = S.snapshot()
+        if d.get("mission") != "running" or d.get("estop") or not d.get("armed") or d.get("mode") == "MANUAL":
+            return
+        more, note = next_pass(d)
+        if more:
+            S.active_route = more
+            S.update(msg=note, touch_round=d.get("touch_round", 0) + 1, progress=0)
+            cmd("upload_run", {"points": more})
+        if not more or route["last"] is None:             # done, or the upload failed
+            set_mode("HOLD")
+            S.active_route = []
+            S.update(mission="idle", blade=False, **({"progress": 100, "msg": note} if not more else {}))
+
     def set_mode(name):
         mode_id = ROVER_MODES.get(name)
         if mode_id is None:
@@ -162,12 +216,16 @@ def run_mavlink(endpoint, S, _handle_command):
     # ---- telemetry pump ----
     guard = HoldGuard()
     while True:
+        halt = ""
         msg = m.recv_match(blocking=True, timeout=5)
         if msg is None:
             S.update(connected=False, msg="link timeout"); continue
         t = msg.get_type()
         if t in ("MISSION_REQUEST_INT", "MISSION_REQUEST", "MISSION_ACK"):
             mission_replies.put(msg)
+        elif t == "MISSION_CURRENT" and route["last"]:
+            route["seq"] = msg.seq
+            S.update(progress=min(100, round(100 * max(0, msg.seq - 1) / route["last"])))
         elif t == "HEARTBEAT":
             S.update(connected=True,
                      armed=bool(msg.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED),
@@ -177,6 +235,18 @@ def run_mavlink(endpoint, S, _handle_command):
                      hdop=round(msg.eph / 100.0, 2))
         elif t == "GLOBAL_POSITION_INT":
             S.update(lat=msg.lat / 1e7, lon=msg.lon / 1e7, heading=msg.hdg / 100.0)
+            S.update(**track_cut(S.snapshot()))
+            why = strayed(S.snapshot())
+            if why:
+                set_mode("HOLD")
+                route["last"], S.active_route = None, []
+                S.update(mission="idle", blade=False, msg=f"HOLD: {why}")
+            snap = S.snapshot()
+            moving = route["last"] if snap.get("mission") == "running" and snap.get("mode") == "AUTO" else None
+            halt = still.step(snap["lat"], snap["lon"], time.time(), route["seq"], moving,
+                              S.active_route[-1] if S.active_route else None)
+            if halt == "stuck":
+                S.update(msg="not moving: check the mower")
         elif t == "ATTITUDE":                   # real IMU -> the slope / rollover gate in safety.py
             import math
             roll, pitch = round(math.degrees(msg.roll), 1), round(math.degrees(msg.pitch), 1)
@@ -197,3 +267,7 @@ def run_mavlink(endpoint, S, _handle_command):
                      battery_pct=max(0, msg.battery_remaining))
         elif t == "STATUSTEXT":
             S.update(msg=msg.text)
+        if halt == "arrived" or route_done(msg, route["last"]):        # planning and uploading wait on replies this loop reads,
+            route["last"] = None                  # so they run beside it
+            import threading
+            threading.Thread(target=finish, daemon=True).start()
