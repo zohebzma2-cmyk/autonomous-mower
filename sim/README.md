@@ -11,6 +11,7 @@ parameter file. Geometry is read from the CAD, so the two cannot drift apart.
 | `checks.py` | Weight split, top speed, stopping, zero-turn, side slopes (no autopilot) |
 | `ardupilot_mow.py` | Mows rows under ArduPilot and measures the grass it missed |
 | `sweep.sh` | The same for a list of parameter sets, five at a time |
+| `bagger_loads.py` | How hard must the dump actuator push, and what will the load cell read? (python3 only) |
 | `dump_sweep.py` | Does the bagger touch anything while it tips? |
 | `clippings_dump.py` | Does the bagger empty itself, from dry to soaked grass? (results: `docs/ATTACHMENTS.md` §3) |
 | `replay.py` | Films a logged run with the CAD meshes, for debugging. The outdoor films come from `cad/render_field.py` |

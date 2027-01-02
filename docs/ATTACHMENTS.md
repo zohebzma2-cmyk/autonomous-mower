@@ -79,9 +79,11 @@ software checks:
   installed**, and the front counterweight always fitted.
 - Fill is estimated from blade time and grass coverage until a real full-bin sensor exists.
 
+**What it takes to build**, with the actuator, magnets, weight sensor, wiring and order of work: [POWER-BAGGER.md](POWER-BAGGER.md).
+
 **Dump actuator: the 150 lb unit is too weak.** With a wet load (54 kg of grass and about 25 kg of bins, an estimate) the first
-degree of lift needs about 700 N, or 157 lb. Use one rated 300 lb or more with an 8″ stroke that fits between 343 and 546 mm pin to pin, at
-15 mm/s or faster. `sim/dump_sweep.py` tips the bins and the hanging door through the whole arc and finds no contact; the
+degree of lift needs about 700 N, or 157 lb. A 225 lb one with an 8″ stroke fits with a thin margin. The 550 lb one we looked at is too
+long for the pins. `sim/dump_sweep.py` tips the bins and the hanging door through the whole arc and finds no contact; the
 lowest point is the door, 241 mm off the ground.
 
 **Design only so far.** Nothing here has been built. The companion has no output driver for the dump, the magnets or the load

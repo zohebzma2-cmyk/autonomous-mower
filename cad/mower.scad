@@ -136,7 +136,7 @@ module rim(d, w) rotate([90,0,0]) {             // pressed steel: barrel, dished
     cylinder(d=d*0.17, h=w*0.62, center=true);
     for (i=[0:4]) rotate([0,0,i*72]) translate([d*0.13,0,0]) cylinder(d=17, h=w*0.56, center=true, $fn=6);
 }
-module mower_rims() color([0.80,0.81,0.82]) both() {
+module mower_rims() color([0.12,0.12,0.13]) both() {
     translate([0, M_REAR_TRACK/2, M_REAR_WHEEL_D/2]) rim(M_REAR_WHEEL_D, M_REAR_WHEEL_W);
     translate([M_WHEELBASE, M_CASTER_TRACK/2, M_FRONT_CASTER_D/2]) rim(M_FRONT_CASTER_D, M_FRONT_CASTER_W);
 }

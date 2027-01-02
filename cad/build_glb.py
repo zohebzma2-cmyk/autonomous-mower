@@ -31,7 +31,7 @@ STATIC_GROUPS = {
     "deck":   ([0.72, 0.11, 0.10, 1.0],      0.15,   0.34,   90_000),  # deck = own node (height anim)
     "black":  ([0.055, 0.055, 0.06, 1.0],    0.00,   0.88,  260_000),  # matte rubber / vinyl
     "accent": ([0.93, 0.76, 0.13, 1.0],      0.10,   0.55,   30_000),  # yellow service touch-points
-    "rims":   ([0.80, 0.81, 0.82, 1.0],      0.60,   0.35,   40_000),  # painted steel wheels
+    "rims":   ([0.020, 0.020, 0.022, 1.0],   0.10,   0.34,   40_000),  # gloss black steel wheels
     "letters":([0.93, 0.93, 0.92, 1.0],      0.00,   0.50,   30_000),  # raised lettering
     "chute":  ([0.055, 0.055, 0.06, 1.0],    0.00,   0.70,   10_000),  # side-discharge chute (off with the bagger)
 }
