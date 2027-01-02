@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# One door to everything in this repo.  ./mower  shows the list.
+set -euo pipefail
+cd "$(dirname "$0")"; export PATH="$HOME/.local/bin:$PATH"
+PY=python3; [ -x .venv/bin/python ] && PY="$PWD/.venv/bin/python"
+need() { command -v "$1" >/dev/null || { echo "needs $1: $2"; exit 1; }; }
+blender() { local b; b=$(command -v blender || echo /Applications/Blender.app/Contents/MacOS/Blender); [ -x "$b" ] || { echo "needs Blender 5: https://www.blender.org/download/"; exit 1; }
+  "$b" -b --factory-startup -P "$@" 2>&1 | grep -E "Error|line [0-9]+|^frames" || true; }
+film() { ffmpeg -v error -y -framerate 30 -i "$1/%04d.png" -c:v libx264 -crf 21 -preset slow -pix_fmt yuv420p -movflags +faststart "$2"; }
+OUT="$PWD/build"; R="$PWD/cad/renders/blender"
+
+case "${1:-help}" in
+demo)     # nothing to install: python3 only
+  port="${2:-8080}"; url="http://localhost:$port"
+  ( for _ in 1 2 3 4 5 6 7 8 9 10; do sleep .5; curl -fs "$url" >/dev/null 2>&1 && break; done
+    if command -v open >/dev/null; then open "$url"; elif command -v xdg-open >/dev/null; then xdg-open "$url"; fi ) >/dev/null 2>&1 &
+  echo "Simulated mower at $url   (Ctrl-C stops it)"
+  exec "$PY" software/companion/app.py --sim --port "$port" ;;
+setup)    shift; exec ./scripts/setup-dev.sh "$@" ;;
+test)     exec "$PY" software/tests/test_backend.py ;;
+check)    shift; exec ./scripts/check.sh "$@" ;;
+cad)      need openscad "./mower setup"; exec openscad cad/assembly.scad ;;
+stl)      need openscad "./mower setup"; cd cad; ./export_stl.sh; ./bake_brims.sh; echo "print files: cad/stl/brim/" ;;
+glb)      need openscad "./mower setup"; mkdir -p "$OUT"; PY="$PY" ./cad/export_glb.sh "$OUT/assembly.glb" ;;
+sitl)     shift; exec ./scripts/sitl.sh "$@" ;;
+clippings) need openscad "./mower setup"; mkdir -p "$OUT"; ./cad/export_groups.sh "$OUT/groups" >/dev/null
+  "$PY" sim/clippings_dump.py "$OUT/groups/dims.json" --save "$OUT/clippings.npz" ;;
+stills)   need openscad "./mower setup"; ./cad/export_groups.sh "$OUT/groups" >/dev/null
+  for s in hero rear side front top exploded rig tow steering belt; do echo "$s"; blender cad/render_blender.py -- "$OUT/groups" "$R" "$s"; done ;;
+films)    need openscad "./mower setup"; need ffmpeg "https://ffmpeg.org/download.html"; ./cad/export_groups.sh "$OUT/groups" >/dev/null
+  [ -f "$OUT/clippings.npz" ] || "$PY" sim/clippings_dump.py "$OUT/groups/dims.json" --save "$OUT/clippings.npz"
+  for s in orbit explode; do echo "$s"; rm -rf "$OUT/$s"; blender cad/render_blender.py -- "$OUT/groups" "$OUT/$s" "$s"; film "$OUT/$s" "$R/$s.mp4"; done
+  for j in "mow sim/data/mow-110lb.npz" "trim none" "dump $OUT/clippings.npz"; do set -- $j; echo "$1"; rm -rf "$OUT/$1"
+    blender cad/render_field.py -- "$OUT/groups" "$OUT/$1" "$1" "$2" --res 1280x720; film "$OUT/$1" "$R/$1.mp4"; done ;;
+history)  need openscad "./mower setup"; [ "$(git rev-parse --is-shallow-repository)" = false ] || git fetch --unshallow; mkdir -p "$OUT/history"; jobs=()      # rebuilds old models from their own commits
+  while read -r c name _; do [ -n "$c" ] || continue; d="$OUT/history/$c"; mkdir -p "$d"; git archive "$c" cad | tar x -C "$d"
+    (cd "$d/cad"; openscad --backend=manifold -q -o ../full.off assembly.scad 2>/dev/null); jobs+=("$name=$d/full.off"); done < cad/history.txt
+  ./cad/export_groups.sh "$OUT/groups" >/dev/null; blender cad/render_history.py -- "$OUT/groups" "$PWD/cad/renders/history" history "${jobs[@]}" ;;
+*) cat <<'H'
+./mower demo        the control app with a simulated mower, in your browser. Needs only python3
+./mower test        backend tests. Needs only python3
+./mower setup       install OpenSCAD and the Python tools, no sudo   (--kicad adds the PCB tools)
+./mower check       every check before a push                        (--full --sitl for all of them)
+./mower cad         open the whole machine in OpenSCAD
+./mower stl         export the parts to print
+./mower glb         build the animated 3D web model
+./mower sitl        the real ArduPilot firmware behind the same app  (software/dev/SITL.md)
+./mower clippings   does the bagger empty itself? physics sweep
+./mower stills | films | history    re-render every picture and film (Blender, ffmpeg)
+H
+esac

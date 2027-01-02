@@ -505,10 +505,12 @@ def test_bagger_fill_and_dump_gates():
     ok, why = attachments.can_dump({"speed": 0, "blade": True}); assert not ok
     ok, _ = attachments.can_dump({"speed": 0, "blade": False, "bagger": {"state": "idle"}}); assert ok
 
-def _run_dump(chute_fn, start=None, limit=200):
-    bag, seen, notes = start or {"attached": True, "state": "releasing", "chute": "latched"}, [], []
+def _run_dump(chute_fn, start=None, limit=600, left=(0.0,)):
+    bag, seen, notes = start or {"attached": True, "state": "releasing", "chute": "latched", "fill_pct": 80.0}, [], []
+    left = list(left)
     for _ in range(limit):
         bag["chute"] = chute_fn(bag)
+        if bag["state"] == "dumping": bag["residual_pct"] = left[min(seen.count("dumping") - 1, len(left) - 1)] if "dumping" in seen else left[0]
         bag, note = attachments.bagger_step(bag, 0.2)
         if note: notes.append(note)
         if not seen or seen[-1] != bag["state"]: seen.append(bag["state"])
@@ -586,6 +588,21 @@ def test_chute_that_fails_to_relatch_blocks_blade():
     assert bag["state"] == "idle" and "FAULT" in notes[-1]
     assert attachments.bagger_busy({"bagger": bag}) and not attachments.can_run_with_bagger({"bagger": bag})[0]
     assert not attachments.bagger_busy({"bagger": {**bag, "attached": False}}), "no bagger, no block"
+
+def test_dump_never_claims_empty_without_checking():
+    bag, seen, notes = _run_dump(attachments.sim_chute, left=(12.0, 1.0))
+    assert seen.count("dumping") == 2 and bag["empty"] is True and bag["fill_pct"] == 1.0, (seen, bag)
+    assert any("tipping again" in n for n in notes)
+    bag, seen, notes = _run_dump(attachments.sim_chute, left=(40.0,))
+    assert seen.count("dumping") == attachments.DUMP_MAX_TRIES and bag["empty"] is False and bag["fill_pct"] == 40.0
+    assert bag["state"] == "idle" and "by hand" in notes[-1]
+    bag, _, notes = _run_dump(attachments.sim_chute, left=(None,))
+    assert bag["empty"] is None and "look inside" in notes[-1], "no load cell: never say empty"
+
+def test_aborted_lift_keeps_the_load():
+    lost = lambda b: "open" if b["state"] in ("releasing",) or (b["state"] == "raising" and b["t"] < 1) else ("latched" if b["state"] == "latching" else "x")
+    bag, seen, notes = _run_dump(lost)
+    assert "dumping" not in seen and bag["fill_pct"] == 80.0 and "NOT dumped" in notes[-1], (seen, bag, notes)
 
 # ---------------------------------------------------------------- boom
 def test_trimmer_gates_like_a_blade():

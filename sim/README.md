@@ -12,7 +12,8 @@ parameter file. Geometry is read from the CAD, so the two cannot drift apart.
 | `ardupilot_mow.py` | Mows rows under ArduPilot and measures the grass it missed |
 | `sweep.sh` | The same for a list of parameter sets, five at a time |
 | `dump_sweep.py` | Does the bagger touch anything while it tips? |
-| `replay.py` | Films a logged run with the CAD meshes |
+| `clippings_dump.py` | Does the bagger empty itself, from dry to soaked grass? (results: `docs/ATTACHMENTS.md` §3) |
+| `replay.py` | Films a logged run with the CAD meshes, for debugging. The outdoor films come from `cad/render_field.py` |
 
 Needs `mujoco numpy scipy trimesh manifold3d fast-simplification pymavlink`, OpenSCAD, and for the
 ArduPilot runs a SITL build (`software/dev/SITL.md`; set `ARDUPILOT` to its folder).

@@ -5,6 +5,18 @@ honest record of the iterative loop: **model → render → measure against the 
 find what's wrong → fix → re-export**. Nothing was right the first time; that's the point
 of logging it.
 
+
+## Day one to now
+
+Each picture is the model exactly as it was in that commit, rebuilt and shot with the same camera (`./mower history`).
+
+| | |
+|---|---|
+| ![](../cad/renders/history/1-2026-06-26.jpg) **26 June 2026.** Day one: boxes and cylinders, and a roll bar this mower does not have | ![](../cad/renders/history/2-2026-07-09.jpg) **9 July.** Roll bar gone after checking the real machine, first colours |
+| ![](../cad/renders/history/3-2026-07-10.jpg) **10 July.** Fenders, casters, fuel tanks | ![](../cad/renders/history/4-2026-07-11.jpg) **11 July.** Real tyre and deck shapes, seat, levers |
+| ![](../cad/renders/history/5-2026-07-12.jpg) **12 July.** Bagger, sprayer and trimmer. All on at once, which Gravely forbids | ![](../cad/renders/history/6-2026-12-30.jpg) **30 December.** Rebuilt to the published sizes. Everything before this was also mirrored |
+| ![](../cad/renders/history/7-2027-01-01.jpg) **1 January 2027.** Frame measured off Gravely's drawings, new steering mount | ![](../cad/renders/history/8-now.jpg) **Now.** Gravely's belt-driven blower, bins that open, a trimmer that reaches the ground |
+
 ## Phase 0 — one-day design sprint (2026-06-25 → 26)
 
 | Iteration | What happened | What forced it |

@@ -3,13 +3,18 @@
 pymavlink>=2.4.40          # companion --mav (SITL / real Pixhawk)
 mypy>=1.10                 # typed policy modules (mypy.ini)
 # CAD pipeline: GLB builder, orbit GIF / social card, STL decimation
-numpy<2                    # fast-simplification wheels are built against numpy 1.x
+numpy>=1.26
 trimesh>=4.0
 fast-simplification>=0.1.7
 pygltflib>=1.16
 pillow>=10.0
-cadquery>=2.4              # STEP export (cad/stl_to_step.py)
+cadquery>=2.5.2            # STEP export (cad/stl_to_step.py)
+numba>=0.60                # CadQuery needs it; older ones do not install on Python 3.12
 pymupdf>=1.24              # drawing PDFs (cad/export_drawings.py)
+# physics (sim/) and the solid-geometry checks in scripts/check.sh
+mujoco>=3.2
+scipy>=1.11
+manifold3d>=3.0
 # docs site
 mkdocs-material>=9.5
 mkdocs<2                   # 2.0 drops plugins/hooks (docs/_hooks/repo_links.py)

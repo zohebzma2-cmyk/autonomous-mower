@@ -4,6 +4,23 @@ Milestones only — the blow-by-blow (with what forced every change) lives in
 [DESIGN-LOG.md](DESIGN-LOG.md).
 
 ## Unreleased
+**Power bagger that empties itself, a trimmer that reaches the grass, outdoor films**
+
+- **The bagger could not have worked.** The old bins were closed boxes: tipping them moved the clippings around inside. They now
+  have one full-width rear door that unlatches as they tip, and a floor sloped 15° towards it. `sim/clippings_dump.py`
+  measures what stays behind: nothing from dry to soaked, 0.7 % with grass pasted to the walls
+- **Gravely's blower drive added** from the Powered Bagger manual 05166400A: spindle sheave, two idlers, quarter-twist V-belt,
+  belt cover, upright blower, ribbed hose, one-piece hood. The belt was missing from the model
+- **Software never assumes the bins are empty:** it weighs them after every dump, tips again up to three times, then asks for
+  help. Without a load cell it says so. A lift that was cut short no longer resets the fill level. Tests 77 → **79**
+- **Dump actuator corrected.** The 150 lb unit cannot lift a wet load (about 157 lb needed). The cycle was timed at 3 s per
+  lift, faster than any actuator that strong; now 12 s
+- **Trimmer boom redesigned.** The head was fixed 54 cm up. The arm now lifts and lowers it to the grass
+- **Films rendered outdoors** (`cad/render_field.py`): mowing from a logged ArduPilot run, dumping from the clippings
+  physics, trimming posed by hand. They replace the old simulation replay
+- **`./mower`**: one command for the demo, setup, checks, parts, 3D model and every picture. `requirements-dev.txt` now covers `sim/`
+- **Day one to now**: every model version rebuilt from its own commit, [DESIGN-LOG.md](DESIGN-LOG.md)
+
 **CAD fidelity, renders and a physics sim**
 
 - **The machine model is rebuilt** and measured from its real mesh. Width, height and tyres match Gravely's published

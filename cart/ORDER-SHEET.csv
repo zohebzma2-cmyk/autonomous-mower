@@ -38,7 +38,7 @@ vendor,Pi Camera Module 3 (rear feed),https://www.pishop.us/product/raspberry-pi
 vendor,Raspberry Pi Touch Display 2 (7in DSI on-unit screen),https://www.pishop.us/product/raspberry-pi-touch-display-2/,PiShop,1,60.00,hard to read in direct sun; ~1000-nit panel is the +$120 upgrade
 attachments,TPMS external valve-cap sensors (4) + USB/BLE receiver,search: motorcycle TPMS external valve cap sensor,Amazon,1,35.00,phase-3; set nominals in attachments.py
 attachments,Choke servo (manual-choke variants only; Smart-Choke needs none),search: 25kg waterproof metal gear servo,Amazon,1,18.00,phase-3; same family as throttle servo
-attachments,Bagger dump actuator 8in stroke,search: Progressive Automations PA-14 8 inch,vendor,1,130.00,phase-3; dump pivot
+attachments,Bagger dump actuator 8in stroke 300 lb or more,search: 8 inch stroke 12V linear actuator 300 lb; 343-546 mm pin to pin,vendor,1,,phase-3; price open. The 150 lb PA-14 is too weak (docs/ATTACHMENTS.md)
 attachments,12/24V high-CFM blower motor,search: 24V brushless blower high CFM,Amazon,1,60.00,phase-3; boom payload
 attachments,DeWalt 60V FLEXVOLT trimmer (OWNED) + trigger relay + fixed-line spool,search: 40A relay + DeWalt QuickLoad spool,Amazon,1,15.00,phase-3; no bump-feed — machine can't bump; gated like a blade
 attachments,Boom slew drive (worm-gear turntable + servo),search: worm gear turntable kit servo,Amazon,1,40.00,phase-3

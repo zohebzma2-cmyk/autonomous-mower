@@ -218,6 +218,14 @@ if (SHOW=="bagger_chute")  handed() mower_bagger_chute();
 if (SHOW=="chute_collar")  handed() mower_chute_collar();
 if (SHOW=="chute")         mower_chute();
 if (SHOW=="bagger_bins")   handed() mower_bagger_bins();
+if (SHOW=="bagger_door")   handed() mower_bagger_door();
+if (SHOW=="bagger_pulleys") handed() mower_bagger_pulleys();
+if (SHOW=="bagger_belt")   handed() mower_bagger_belt();
+if (SHOW=="bagger_cover")  handed() mower_bagger_cover();
+if (SHOW=="boom_post")     handed() mower_boom_post();
+if (SHOW=="boom_arm")      handed() mower_boom_arm(0);      // level; renderer turns it about boom_h
+if (SHOW=="trim_head")     handed() mower_trim_head(0);
+if (SHOW=="trim_line")     mower_trim_line();               // at the origin, spins about z
 if (SHOW=="boom_asm")      handed() mower_boom();
 if (SHOW=="sprayer_frame") handed() mower_sprayer_frame();
 if (SHOW=="sprayer_tank")  handed() mower_sprayer_tank();

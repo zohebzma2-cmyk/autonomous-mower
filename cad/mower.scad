@@ -86,7 +86,7 @@ echo(str("DIMS {\"length\":", M_LENGTH, ",\"width\":", M_WIDTH, ",\"height\":", 
   ",\"lap_travel\":", LAP_BAR_TRAVEL, ",\"clamp_h\":", LAP_BAR_CLAMP_HEIGHT, ",\"pin_y\":", LAP_PIN_Y, ",\"anchor_x\":", ANCHOR_PIN_X, ",\"plate_t\":", LAP_PLATE_T, ",\"bolt_gap\":", HANDLE_BOLT_GAP, ",\"frame_w\":", M_FRAME_W,
   ",\"rail\":", M_RAIL, ",\"rail_h\":", M_RAIL_H, ",\"pin_r\":", ACT_CLAMP_R, ",\"pin_off\":", YOKE_PIN_X, ",\"anchor_h\":", ANCHOR_PIN_H, ",\"anchor_y\":", ANCHOR_PIN_Y, ",\"rail_z\":", M_RAIL_Z, ",\"act_min\":", ACT_RETRACTED_L, ",\"act_stroke\":", ACT_STROKE,
   ",\"deck_x\":", M_DECK_X, ",\"deck_x0\":", M_DECK_X0, ",\"deck_x1\":", M_DECK_X1, ",\"tail\":", M_TAIL, ",\"front\":", M_FRONT,
-  ",\"dump_anchor\":", DUMP_A, ",\"dump_pin\":", DUMP_T, "}"));
+  ",\"dump_anchor\":", DUMP_A, ",\"dump_pin\":", DUMP_T, ",\"bag_pivot\":", BAG_PIVOT, ",\"door_hinge\":", DOOR_H, ",\"chute_j\":", CHUTE_J, ",\"chute_n\":", CHUTE_N, ",\"bin_x\":", BIN_X, ",\"bin_y\":", BIN_Y, ",\"bin_z\":", BIN_Z, ",\"bin_floor\":", BIN_FLOOR, ",\"boom_h\":", BOOM_H, ",\"boom_l\":", BOOM_L, ",\"boom_work\":", BOOM_WORK, ",\"boom_stow\":", BOOM_STOW, ",\"trim_drop\":", TRIM_DROP, ",\"trim_r\":", TRIM_LINE_R, ",\"sheave\":", SHV, ",\"blower_pulley\":", BPU, ",\"idler\":", [IDL[0],IDL[1],BELT_Z[0],BELT_Z[1]], "}"));
 
 // Retrofit + attachment placements were authored in a frame with +Y = operator's
 // right. handed() maps them onto this file's axes; mirror text back with unhanded().
@@ -323,17 +323,17 @@ module mower_deck_details() mower_blk() {
         translate([p[0],p[1],p[2]]) cylinder(d=25.4,h=dz-p[2]+2);
         translate([p[0],p[1],p[2]-10]) cylinder(d=32,h=10,$fn=6);                       // blade bolt
     }
-    both() translate([0,0,dz]) hull() {                                                 // belt guards (2)
-        linear_extrude(22) polygon([[455,330],[455,560],[660,566],[790,470],[790,360],[745,330]]);
-        translate([0,0,22]) linear_extrude(12) offset(-18) polygon([[455,330],[455,560],[660,566],[790,470],[790,360],[745,330]]);
-    }
+    belt_guard();                                                                      // left; the right one comes off with the chute (05166400A p. 14)
     for (p=[[1024,96],[956,560],[966,-540]]) {                                          // anti-scalp wheels
         translate([p[0],p[1],70]) rotate([90,0,0]) cylinder(d=96,h=52,center=true);
         both_y(p) skin([[p[0],p[1]+34,70],[p[0]-60,p[1]+34,150],[p[0]-90,p[1]+34,110]],4);
     }
 }
+module belt_guard() let (P = [[455,330],[455,560],[660,566],[790,470],[790,360],[745,330]]) translate([0,0,M_DECK_Z+M_DECK_H]) hull() {
+    linear_extrude(22) polygon(P);  translate([0,0,22]) linear_extrude(12) offset(-18) polygon(P); }
 module mower_chute() mower_blk() {
     dz = M_DECK_Z + M_DECK_H;
+    mirror([0,1,0]) belt_guard();                                                      // right-hand belt guard: removed for the bagger
     // discharge chute, operator's RIGHT, hinged at the shell edge; the tip sets overall width
     skin([[560,-668,dz+4],[884,-668,dz+4],[470,M_CHUTE_TIP+5,138],[850,M_CHUTE_TIP+5,128]],5);
     for (x=[640,750]) skin([[x,-694,dz+4],[x+34,-694,dz+4],[x-54,M_CHUTE_TIP+34,150],[x-14,M_CHUTE_TIP+34,150]],5);
@@ -456,9 +456,14 @@ module attach_blk() color([0.10,0.10,0.11]) children();      // attachment steel
 module attach_gray() color([0.35,0.37,0.40]) children();     // boom hardware
 module attach_tank() color([0.93,0.76,0.13]) children();     // FIMCO poly tank (yellow)
 
-// ---- power bagger (Gravely/Exmark dump-from-seat pattern) -------------------
+// ---- power bagger: Gravely Powered Bagger 815043 (manual 05166400A), dump bins are ours ----
+// Stock: blower, spindle sheave, idlers, twisted V-belt 07200042, belt cover, hose, one hood.
+// Ours: Gravely's two mesh bags are lifted out and emptied by hand, so they cannot dump
+// themselves. Two hard bins with a sloped floor and one full-width rear door replace them.
+// [FIG] sizes are read off the manual's pictures, which carry no dimensions. MEASURE the real kit.
 BAG_X0 = -700;            // rack starts behind the guard hoop
 BAG_X1 = -1150;           // rack rear extreme
+HOSE_D = 178;             // [FIG] hose about 7 in: a fifth of the hood's width in Fig. 16. MEASURE before making the joint
 module mower_bagger_frame() mower_mat() {                     // red rack + dump pivot
     for (y=[-200,200]) {
         bent_tube([[M_TAIL-14, y*0.8, 372], [BAG_X0, y, 440], [BAG_X1+40, y, 440]], 36);   // bolts to the bumper face, under the shroud
@@ -491,73 +496,164 @@ module mower_dump_act_rod() attach_gray() at_dump_act() difference() {
 // The joint face is square to the arc the bins swing through, so the two halves part
 // in a straight pull with no scraping. CHUTE_N = that direction at the joint.
 BAG_PIVOT = [BAG_X1+40, 0, 440];
-CHUTE_J = [-640, 195, 984];                                             // joint centre
+CHUTE_J = [-612, 250, 1128];                                            // joint centre
 CHUTE_N = let (r = CHUTE_J - BAG_PIVOT, v = [-r[2], 0, r[0]]) v/norm(v);
+CHUTE_P = HOSE_D + 62;                                                  // square joint plates, room for four 25 mm magnets
 module at_chute() translate(CHUTE_J) rotate([0, atan2(CHUTE_N[0], CHUTE_N[2]), 0]) children();   // local +Z = CHUTE_N
-module mower_bagger_chute() attach_blk() {      // stays on the machine
-    // deck-driven blower volute at the discharge corner (the kit belts it off the deck)
-    translate([430, 790, 230]) {
-        rotate([0,90,0]) cylinder(d=200, h=95, center=true);            // volute case
-        translate([0, -10, 90]) rotate([14,0,0]) cylinder(d=110, h=150); // tangential outlet
-    }
-    // duct: volute -> over the right fender -> up to the magnetic joint
-    bent_tube([[430, 756, 460], [150, 640, 770], [-330, 330, 830], CHUTE_J-150*CHUTE_N, CHUTE_J-62*CHUTE_N], 100);
+
+// Blower: upright housing on the deck's right side, turned by a V-belt off the right-hand blade spindle.
+// The sheave is horizontal and the blower pulley upright, so the belt twists a quarter turn on each
+// strand between the pulley and the two stacked idlers (Fig. 11 to 13).
+BLW = [640, 800, 335];  BLW_D = 320;  BLW_W = 112;                      // [FIG] housing centre, diameter, width
+SHV = [blade_pos(1)[0], blade_pos(1)[1], 262];  SHV_D = 140;            // [FIG] spindle sheave 07344900 on the blade spindle
+BPU = [BLW[0], 676, BLW[2]];  BPU_D = 120;                              // [FIG] blower pulley
+IDL = [842, 648];  IDL_D = 96;                                          // [FIG] two flat idlers, one per strand
+BELT_Z = [BLW[2]-BPU_D/2, BLW[2]+BPU_D/2];
+module pulley(d, w=18, bore=16) difference() { rotate_extrude($fn=96) polygon([[bore/2,-w/2],[d/2+5,-w/2],[d/2-5,-3],[d/2-5,3],[d/2+5,w/2],[bore/2,w/2]]); for (a=[0:60:300]) rotate([0,0,a]) translate([d*0.29,0,-w]) cylinder(d=d*0.16, h=2*w); }
+module mower_bagger_pulleys() attach_gray() {
+    translate(SHV) pulley(SHV_D);
+    translate(BPU) rotate([90,0,0]) pulley(BPU_D);
+    for (z=BELT_Z) translate([IDL[0], IDL[1], z]) pulley(IDL_D, 18);
 }
-module mower_chute_collar() attach_gray() at_chute() {                  // sliding half: hold ring + sleeve
+// belt centreline as [point, width direction]; the width direction turns from z to y and back
+function arc(c, r, a0, a1, z, n=14) = [for (i=[0:n]) let (a = a0+(a1-a0)*i/n) [[c[0]+r*cos(a), c[1]+r*sin(a), z], [0,0,1]]];
+function span(p, q, n=12) = [for (i=[1:n-1]) let (t=i/n, w=(1-t)*p[1]+t*q[1]) [(1-t)*p[0]+t*q[0], w/norm(w)]];
+BELT = let (rs = SHV_D/2, ri = IDL_D/2, rp = BPU_D/2, th = atan2(IDL[1]-SHV[1], IDL[0]-SHV[0]),
+            D = norm([IDL[0]-SHV[0], IDL[1]-SHV[1]]), al = asin((rs-ri)/D),
+            sh = arc(SHV, rs, th+90-al, th+270+al, SHV[2], 30),                                   // round the sheave
+            lo = arc(IDL, ri, th-90+al, 90, BELT_Z[0]),                                            // lower idler: out, round, back towards the blower
+            pu = [for (i=[0:24]) let (a=-90-180*i/24) [[BPU[0]+rp*cos(a), BPU[1], BPU[2]+rp*sin(a)], [0,1,0]]],   // round the rear of the blower pulley
+            hi = arc(IDL, ri, 90, th-270-al+360-0, BELT_Z[1]))
+    concat(sh, span(sh[len(sh)-1], lo[0]), lo, span(lo[len(lo)-1], pu[0]), pu, span(pu[len(pu)-1], hi[0]), hi, span(hi[len(hi)-1], sh[0]));
+module belt_slice(k) let (n = len(BELT), p = BELT[k%n], t0 = BELT[(k+1)%n][0]-BELT[(k+n-1)%n][0], w = p[1], t = (t0-(t0*w)*w)/norm(t0-(t0*w)*w), h = cross(w, t))
+    multmatrix([[t[0],w[0],h[0],p[0][0]],[t[1],w[1],h[1],p[0][1]],[t[2],w[2],h[2],p[0][2]],[0,0,0,1]]) cube([0.4, 12.7, 8], center=true);
+module mower_bagger_belt() attach_blk() for (k=[0:len(BELT)-1]) hull() { belt_slice(k); belt_slice(k+1); }
+module mower_bagger_cover() attach_blk() difference() {                 // belt cover 51586500, two clamping knobs
+    union() {
+        skin([[560,312,217],[735,312,217],[905,600,217],[575,600,217],[560,312,300],[735,312,300],[905,600,400],[575,600,400]], 6);
+        skin([[560,590,217],[905,590,217],[905,722,217],[560,722,217],[560,590,418],[905,590,418],[905,722,418],[560,722,418]], 8);
+        for (p=[[690,420,298],[830,655,426]]) translate(p) { cylinder(d=40, h=14, $fn=8); cylinder(d=14, h=24); }
+    }
+    skin([[563,315,190],[732,315,190],[902,620,190],[578,620,190],[563,315,297],[732,315,297],[902,620,402],[578,620,402]], 3);
+    skin([[566,596,200],[899,596,200],[899,760,200],[566,760,200],[566,596,412],[899,596,412],[899,760,412],[566,760,412]], 5);
+    skin([[650,500,230],[890,560,230],[890,640,230],[620,640,230],[650,500,352],[890,560,380],[890,640,404],[620,640,404]], 3);      // belt run between the two halves
+}
+module mower_bagger_chute() attach_blk() {      // blower + hose: stays on the machine
+    translate(BLW) rotate([90,0,0]) {
+        cylinder(d=BLW_D, h=BLW_W, center=true);                        // housing
+        for (s=[-1,1]) translate([0,0,s*BLW_W/2]) { cylinder(d=BLW_D+18, h=5, center=true); for (a=[20:45:340]) rotate([0,0,a]) translate([BLW_D/2,0,0]) cylinder(d=13, h=14, center=true, $fn=6); }
+    }
+    translate([BLW[0], 723, BLW[2]]) rotate([90,0,0]) cylinder(d=26, h=70, center=true);           // shaft
+    skin([[575,712,110],[790,712,110],[575,712,192],[790,712,192],[590,752,210],[760,752,210],[590,752,300],[760,752,300]], 6);    // inlet from the deck opening
+    // outlet neck leaning back, square to round adapter 04714700, carry handle
+    hull() { translate([BLW[0]-96, BLW[1], BLW[2]+60]) cube([118, BLW_W, 20], center=true); translate([BLW[0]-150, BLW[1], BLW[2]+215]) rotate([0,-22,0]) cube([126, BLW_W, 12], center=true); }
+    hull() { translate([BLW[0]-152, BLW[1], BLW[2]+222]) rotate([0,-22,0]) cube([130, BLW_W+8, 12], center=true); translate([BLW[0]-186, BLW[1], BLW[2]+300]) rotate([0,-24,0]) cylinder(d=HOSE_D-6, h=8, center=true); }
+    bent_tube([[BLW[0]-50, BLW[1]-40, BLW[2]+170], [BLW[0]+5, BLW[1]-40, BLW[2]+200], [BLW[0]+5, BLW[1]+40, BLW[2]+200], [BLW[0]-50, BLW[1]+40, BLW[2]+170]], 11);
+    hose(HOSE_PTS);
+}
+HOSE_K = [[BLW[0]-186, BLW[1], BLW[2]+300], [BLW[0]-270, BLW[1], BLW[2]+470], [120, 760, 950], [-170, 560, 1000], [-380, 330, 960], CHUTE_J-170*CHUTE_N, CHUTE_J-70*CHUTE_N];
+function catmull(P, i, t) = let (n=len(P), a=P[max(i-1,0)], b=P[i], c=P[i+1], d=P[min(i+2,n-1)]) 0.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+HOSE_PTS = [for (i=[0:len(HOSE_K)-2], k=[0:11]) catmull(HOSE_K, i, k/12), HOSE_K[len(HOSE_K)-1]];
+module hose(P) for (i=[0:len(P)-2]) hull() for (j=[0,1]) translate(P[i+j]) let (v = P[min(i+j+1,len(P)-1)]-P[max(i+j-1,0)])   // ribbed: every other ring stands proud
+    rotate([0, acos(v[2]/norm(v)), atan2(v[1],v[0])]) cylinder(d=HOSE_D+((i+j)%2==0?6:-4), h=4, center=true, $fn=40);
+module mower_chute_collar() attach_gray() at_chute() {                  // sliding half: magnet plate + sleeve
     difference() {
         union() {
-            translate([0,0,-8]) rbox([140,140,8],14);
-            translate([0,0,-64]) cylinder(d=111, h=60);
-            for (x=[-1,1], y=[-1,1]) translate([x*54,y*54,-24]) cylinder(d=31, h=18);
+            translate([0,0,-8]) rbox([CHUTE_P,CHUTE_P,8],14);
+            translate([0,0,-76]) cylinder(d=HOSE_D+15, h=72);
+            for (x=[-1,1], y=[-1,1]) translate([x*(CHUTE_P/2-20),y*(CHUTE_P/2-20),-26]) cylinder(d=31, h=20);
         }
-        translate([0,0,-70]) cylinder(d=100.5, h=80);
+        translate([0,0,-80]) cylinder(d=HOSE_D+7, h=90);
     }
 }
-module mower_bagger_bins() attach_blk() {   // Gravely Power Bagger pattern: everything here tips together
-    at_chute() { rbox([140,140,8],14); cylinder(d=100, h=60); }         // strike ring + stub
-    bent_tube([CHUTE_J+56*CHUTE_N, [-712, 182, 1032], [-850, 60, 1010]], 100);
-    // inlet plenum between the bins, one short outlet down into each lid
-    translate([-880, 0, 990]) rbox_full([190, 280, 130], 34);
-    translate(DUMP_T) rotate([90,0,0]) cylinder(d=6.35, h=140, center=true);   // actuator pin across the two bins
-    for (yy=[-1,1]) translate([-895, yy*118, 930]) rotate([yy*-24,0,0]) cylinder(d=95, h=85);
-    // twin HOPPER bins: tapered bodies, domed lids, handles, rear vent louvres
-    for (yy=[-180,180]) translate([(BAG_X0+BAG_X1)/2, yy, 700]) {
-        hull() {                                                        // tapered hopper
-            translate([0,0,-195]) rbox_full([320, 250, 90], 30);        // narrow base (sits on the rack)
-            translate([10,0,80])  rbox_full([400, 330, 200], 36);       // full-width body
-        }
-        translate([6, 0, 215]) rotate([0,-5,0]) rbox_full([400, 330, 70], 34);  // domed lid
-        translate([-120, 0, 236]) rotate([90,0,0]) cylinder(d=22, h=150, center=true); // lid handle
-        for (k=[-1,0,1]) translate([202, k*82, -60]) rbox([10, 52, 110], 4);    // vent louvres
+// Bins. Everything from here to the door tips together about BAG_PIVOT.
+BIN_Y = [34, 434];  BIN_X = [-1116, -712];  BIN_Z = [466, 1000];  BIN_T = 4;
+BIN_FLOOR = 15;           // floor slopes down to the door, so a 52 deg tip puts it at 67 deg
+function bin_floor_z(x) = BIN_Z[0]+BIN_T + (x-BIN_X[0])*tan(BIN_FLOOR);
+module bin_prism(x0, x1, y0, y1, d0, d1, ztop) rotate([90,0,0]) translate([0,0,-y1]) linear_extrude(y1-y0) polygon([[x0, bin_floor_z(x0)+d0], [x1, bin_floor_z(x1)+d0], [x1+d1, ztop], [x0, ztop]]);
+HOOD_Y = 452;
+module hood_shape(g=0) hull() {
+    for (y=[-1,1]) { translate([BIN_X[0]+62, y*(HOOD_Y-62), 1003]) cylinder(r=52-g, h=10); translate([BIN_X[1]-32, y*(HOOD_Y-62), 1003]) cylinder(r=52-g, h=10);
+        translate([BIN_X[0]+90, y*(HOOD_Y-100), 1160]) sphere(r=74-g); translate([BIN_X[1]-80, y*(HOOD_Y-100), 1160]) sphere(r=74-g); }
+}
+module mower_bagger_bins() attach_blk() {
+    for (s=[-1,1]) scale([1,s,1]) difference() {                         // two bins, open at the rear (door) and top (hood)
+        bin_prism(BIN_X[0], BIN_X[1], BIN_Y[0], BIN_Y[1], -BIN_T, 0, BIN_Z[1]);
+        bin_prism(BIN_X[0]-20, BIN_X[1]-BIN_T, BIN_Y[0]+BIN_T, BIN_Y[1]-BIN_T, 0, 0, BIN_Z[1]+20);
     }
+    translate([(BIN_X[0]+BIN_X[1])/2, 0, BIN_Z[1]-10]) difference() { rbox([BIN_X[1]-BIN_X[0]+8, 2*HOOD_Y-4, 20], 10); for (s=[-1,1]) translate([0, s*(BIN_Y[0]+BIN_Y[1])/2, -1]) cube([BIN_X[1]-BIN_X[0]-2*BIN_T, BIN_Y[1]-BIN_Y[0]-2*BIN_T, 60], center=true); }   // rim
+    difference() {                                                       // stock-pattern hood, one piece over both
+        union() {
+            hood_shape();
+            for (y=[-250,0,250]) translate([-914, y, 1228]) rbox_full([300, 90, 16], 7);                    // pressed ribs
+            at_chute() translate([0,0,4]) cylinder(d=HOSE_D, h=110);
+        }
+        hood_shape(4);
+        at_chute() translate([0,0,-4]) cylinder(d=HOSE_D-10, h=150);
+    }
+    at_chute() translate([0,0,0.5]) difference() { rbox([CHUTE_P,CHUTE_P,8],14); translate([0,0,-10]) cylinder(d=HOSE_D-10, h=30); }   // strike plate
+    for (s=[-1,1]) translate([BAG_PIVOT[0], s*120, 440]) difference() {   // pivot lugs under the floor
+        hull() { rotate([90,0,0]) cylinder(d=58, h=12, center=true); translate([70,0,40]) cube([150,12,18], center=true); }
+        rotate([90,0,0]) cylinder(d=41, h=20, center=true); }
+    for (s=[-1,1]) hull() { translate([DUMP_T[0], s*30, DUMP_T[2]]) rotate([90,0,0]) cylinder(d=44, h=7, center=true); }    // actuator lugs on the inner walls
+    translate(DUMP_T) rotate([90,0,0]) cylinder(d=6.35, h=76, center=true);
+}
+// Rear door: hinged along the top, latched at the bottom. The latch hooks over the torque tube, so the
+// first few degrees of tip free it; the door then hangs plumb and the whole back of both bins is open.
+DOOR_H = [BIN_X[0]-16, 0, BIN_Z[1]-8];
+module mower_bagger_door() attach_gray() {
+    translate([BIN_X[0]-11, 0, (BIN_Z[0]+BIN_Z[1])/2-2]) difference() { cube([4, 2*BIN_Y[1]+10, BIN_Z[1]-BIN_Z[0]-24], center=true); }
+    for (y=[-380:190:380]) translate([BIN_X[0]-18, y, (BIN_Z[0]+BIN_Z[1])/2]) cube([12, 24, BIN_Z[1]-BIN_Z[0]-90], center=true);   // stiffeners
+    translate(DOOR_H) rotate([90,0,0]) cylinder(d=14, h=2*BIN_Y[1], center=true);
+    for (s=[-1,1]) translate([BIN_X[0]-15, s*300, BIN_Z[0]+14]) cube([10, 40, 20], center=true);
 }
 
-// ---- blower + trimmer boom (front-left, rotates for edging passes) ---------
-BOOM_BASE = [0, 0, 0];  // computed inline
-module mower_boom() attach_gray() {
-    bx = M_WHEELBASE+M_CASTER_TRAIL; by = -(M_CASTER_TRACK/2); bz = M_FRONT_CASTER_D/2+264;
-    translate([bx, by, bz]) {
-        cylinder(d=46, h=230);                                 // swivel post
-        translate([0,0,230]) cylinder(d=72, h=36);             // slew ring
-        translate([0,0,248]) rotate([90,0,0]) cylinder(d=40, h=520);   // boom arm (out over the left edge)
-        // blower volute mid-arm, nozzle angled at the ground
-        translate([0,-260,248]) rotate([0,90,0]) cylinder(d=170, h=120, center=true);
-        translate([30,-260,160]) rotate([18,0,0]) rbox([80, 70, 150], 18);
-        // DeWalt 60V FLEXVOLT trimmer head — brushless can, gearhead, FIXED-LINE
-        // spool (no bump-feed: the machine can't bump, so none is needed) + guard
-        translate([0,-520,248]) {
-            cylinder(d=86, h=104, center=true);                        // brushless motor can
-            translate([0,0,-92]) cylinder(d1=120, d2=86, h=42);        // gearhead cone
-            translate([0,0,-110]) cylinder(d=112, h=16);               // fixed-line head
-            for (a=[0,180]) rotate([0,0,a]) translate([56,0,-102])
-                rotate([0,90,0]) cylinder(d=4, h=120);                 // line stubs (cut circle Ø ~380)
-            translate([0,0,-96]) rotate_extrude(angle=200, $fn=48)     // debris guard
-                translate([150,0]) square([8,26], center=true);
-        }
-        // FLEXVOLT 60V pack rides the boom post (weatherproof boot on the real build)
-        translate([70, 0, 300]) rbox_full([180, 84, 112], 14);
+// ---- blower + trimmer boom (front-left) --------------------------------------
+// The arm lifts on a hinge. Level, the line ran 54 cm up and could not touch grass; now it drops the
+// head to ground height, and a second link keeps the head level. Up is the driving position.
+BOOM_B = [M_WHEELBASE+M_CASTER_TRAIL, -(M_CASTER_TRACK/2), M_FRONT_CASTER_D/2+264];
+BOOM_H = BOOM_B + [0, -52, 262];        // lift hinge
+BOOM_L = 655;                           // hinge to head
+TRIM_LINE_R = 190;                      // 15 in cut circle
+TRIM_LINE_Z = 55;                       // line height when working, ~2.2 in
+TRIM_DROP = 112;                        // head pin down to the line
+BOOM_WORK = asin((BOOM_H[2]-TRIM_LINE_Z-TRIM_DROP)/BOOM_L);   // arm angle below level
+BOOM_STOW = -72;                                              // arm up for driving
+BOOM_A = is_undef(BOOM_A) ? BOOM_WORK : BOOM_A;
+function boom_tip(a) = BOOM_H + BOOM_L*[0, -cos(a), -sin(a)];
+module mower_boom_post() attach_gray() {
+    translate(BOOM_B) { cylinder(d=46, h=200); translate([0,0,200]) cylinder(d=84, h=34);              // post, slew ring
+        translate([0,0,234]) cylinder(d=60, h=14);
+        for (s=[-1,1]) hull() { translate([s*27,-52,262]) rotate([0,90,0]) cylinder(d=44, h=6, center=true); translate([s*27,6,244]) cube([6,60,10], center=true); }   // hinge fork
+        for (s=[-1,1]) hull() { translate([s*27,-34,322]) rotate([0,90,0]) cylinder(d=26, h=6, center=true); translate([s*27,0,250]) cube([6,44,10], center=true); }   // level-link fork
+        translate([0,-52,262]) rotate([0,90,0]) cylinder(d=12, h=72, center=true);
+        translate([0,-34,322]) rotate([0,90,0]) cylinder(d=8, h=70, center=true);
+        translate([0,40,312]) rbox_full([180, 84, 112], 14);  translate([0,30,250]) cube([60,60,16], center=true);  // 60 V pack, above the slew ring
+        // driveway blower on the post, nozzle forward and down
+        translate([112,0,120]) { rotate([90,0,0]) cylinder(d=150, h=86, center=true); translate([58,0,-52]) rotate([0,-38,0]) rbox_full([60, 76, 130], 14); }
+        translate([45,0,120]) cube([60,40,40], center=true);
     }
 }
+module boom_link(p, q, d) hull() { translate(p) sphere(d=d); translate(q) sphere(d=d); }
+module mower_boom_arm(a=BOOM_A) attach_gray() let (t = boom_tip(a), k = [0,18,60]) {       // k: level-link offset, same at both ends
+    boom_link(BOOM_H, t, 34);
+    for (e=[BOOM_H, t]) translate(e) rotate([0,90,0]) cylinder(d=38, h=46, center=true);
+    boom_link(BOOM_H+k, t+k, 14);
+}
+module mower_trim_head(a=BOOM_A) attach_gray() translate(boom_tip(a)) {                     // origin = arm pin
+    for (s=[-1,1]) translate([s*27,0,0]) hull() { rotate([0,90,0]) cylinder(d=36, h=6, center=true); translate([0,18,60]) rotate([0,90,0]) cylinder(d=24, h=6, center=true); }
+    translate([0,0,-24]) cube([66,70,14], center=true);
+    translate([0,0,-74]) cylinder(d=86, h=46);                        // brushless motor can
+    translate([0,0,-92]) cylinder(d1=104, d2=86, h=18);               // gearhead
+    difference() { translate([0,0,-98]) cylinder(d=TRIM_LINE_R*2+34, h=8); translate([0,0,-99]) cylinder(d=70, h=4);   // guard, machine side only: open towards the edge being cut
+        translate([-400,-800,-120]) cube([800,800+TRIM_LINE_R*-0.15,60]); }
+    translate([0,0,-98]) cylinder(d=150, h=6);
+}
+module mower_trim_line() attach_blk() {                               // centred on its own spin axis
+    translate([0,0,-9]) cylinder(d=104, h=18);
+    for (a=[0,180]) rotate([0,0,a]) translate([48,0,0]) rotate([0,90,0]) cylinder(d=2.7, h=TRIM_LINE_R-48, $fn=12);
+}
+module mower_boom() { mower_boom_post(); mower_boom_arm(); mower_trim_head(); attach_blk() translate(boom_tip(BOOM_A)-[0,0,TRIM_DROP]) mower_trim_line(); }
 
 // ---- FIMCO 30-gal tow-behind sprayer (12V pump, speed-proportional) --------
 SPR_AXLE_X = -1780;
@@ -612,9 +708,9 @@ module mower_attachments() handed() {
     if (TOW) { mower_sprayer_frame(); mower_sprayer_tank(); }
     else {
         mower_bagger_frame(); mower_dump_act_body(); mower_dump_act_rod();
-        mower_bagger_chute();
+        mower_bagger_chute(); mower_bagger_pulleys(); mower_bagger_belt(); mower_bagger_cover();
         mower_chute_collar();
-        mower_bagger_bins();
+        mower_bagger_bins(); mower_bagger_door();
     }
 }
 

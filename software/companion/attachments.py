@@ -74,7 +74,13 @@ def can_crank(d: dict) -> tuple:
 # electric-actuator dump pivot. Fill is estimated from blade-on time scaled
 # by camera grass coverage until a bin-full sensor exists.
 BAGGER_FULL_MIN = 18.0         # minutes of heavy cut to fill the bins (tune on grass)
-DUMP_RAISE_S, DUMP_HOLD_S, DUMP_LOWER_S = 3.0, 2.0, 3.0
+# 184 mm of actuator travel at about 15 mm/s. The old 3 s lift needed a speed no actuator that strong has.
+DUMP_RAISE_S, DUMP_HOLD_S, DUMP_LOWER_S = 12.0, 3.0, 12.0
+
+# Nothing may be left in the bins: a load-cell pin under the dump actuator weighs them once they
+# are back down. More than this much of a full load still inside = tip again, then tell the operator.
+RESIDUAL_MAX_PCT = 3.0
+DUMP_MAX_TRIES = 3
 
 # The blower chute joins the bins through a magnetic coupling (PRINT_chute_ring_*):
 # permanent magnets hold it shut, a coil pulse cancels them, springs push it apart.
@@ -161,7 +167,7 @@ def bagger_step(bag: dict, dt_s: float) -> tuple:
     if state == "releasing":
         bag["open_s"] = round(bag.get("open_s", 0.0) + dt_s, 3) if chute == "open" else 0.0
         if bag["open_s"] >= CHUTE_CLEAR_S:
-            bag.update(state="raising", t=0.0)
+            bag.update(state="raising", t=0.0, tipped=False)
             return bag, "bagger: chute clear, raising bins"
         if t >= CHUTE_TIMEOUT_S:
             bag.update(state="idle", t=0.0)
@@ -173,17 +179,34 @@ def bagger_step(bag: dict, dt_s: float) -> tuple:
         if t >= DUMP_RAISE_S:
             bag.update(state="dumping", t=0.0)
     elif state == "dumping" and t >= DUMP_HOLD_S:
-        bag.update(state="lowering", t=0.0, fill_pct=0.0)
+        bag.update(state="lowering", t=0.0, tipped=True)
     elif state == "lowering" and t >= DUMP_LOWER_S:
         bag.update(state="latching", t=0.0)
     elif state == "latching":
         if chute == "latched":
-            bag.update(state="idle", t=0.0)
-            return bag, "bagger: bins down, chute latched \u2713"
+            return _check_empty(bag)
         if t >= CHUTE_TIMEOUT_S:
             bag.update(state="idle", t=0.0)
             return bag, "bagger FAULT: chute did not re-latch, blade and drive blocked"
     return bag, None
+
+def _check_empty(bag: dict) -> tuple:
+    """Bins are down and latched: weigh them, and tip again if clippings stayed behind."""
+    tipped, left = bag.pop("tipped", False), bag.get("residual_pct")
+    tries = bag.get("tries", 0) + 1
+    bag.update(state="idle", t=0.0, tries=0)
+    if not tipped:                             # came back down early after a fault: still loaded
+        return bag, "bagger: bins down, chute latched, load NOT dumped"
+    if left is None:                           # no load cell: assume nothing, say so
+        bag.update(fill_pct=0.0, empty=None)
+        return bag, "bagger: bins down, chute latched. No load cell, look inside before mowing"
+    bag.update(fill_pct=left, empty=left <= RESIDUAL_MAX_PCT)
+    if bag["empty"]:
+        return bag, "bagger: bins empty, chute latched \u2713"
+    if tries < DUMP_MAX_TRIES:
+        bag.update(state="releasing", open_s=0.0, tries=tries)
+        return bag, f"bagger: {left:.0f}% still in the bins, tipping again"
+    return bag, f"bagger: {left:.0f}% stuck after {tries} tries, clear the bins by hand"
 
 def sim_chute(bag: dict) -> str:
     """Simulated reed switch: the joint opens or closes ~0.4 s after it is told to."""

@@ -4,8 +4,8 @@
     ./export_groups.sh /tmp/groups
     blender -b -P render_blender.py -- /tmp/groups OUT_DIR SHOT [--draft] [--frames A:B] [--res 1920x1080]
 
-SHOTS  stills: hero rear side front top exploded rig      films: orbit explode dump
-The dump film follows software/companion/attachments.py: sprayer off, chute lets go, THEN bins rise.
+SHOTS  stills: hero rear side front top exploded rig tow steering bare belt      films: orbit explode
+Outdoor films (mowing, trimming, dumping) are in render_field.py.
 Nothing is modelled here. Geometry comes only from the .scad files; this file adds materials + light.
 """
 import json
@@ -27,17 +27,11 @@ BASE = ["body", "deck_shell", "deck_parts", "rims", "tyres_rear", "tyres_front",
         "tank", "engine", "accent", "letters"]
 RETRO = ["retro_brain", "retro_actuators", "retro_brackets", "retro_gps", "retro_lidar", "retro_camera", "retro_estop", "retro_sonar",
          "retro_display"]
-BAGGER = ["bagger_frame", "dump_act_body", "dump_act_rod", "bagger_chute", "chute_collar", "bagger_bins"]
+BAGGER = ["bagger_frame", "dump_act_body", "dump_act_rod", "bagger_chute", "chute_collar", "bagger_bins", "bagger_door", "bagger_pulleys", "bagger_belt", "bagger_cover"]
 SPRAYER = ["sprayer_frame", "sprayer_tank"]
 EXPLODE = {"retro_brain": (0, 0, .62), "retro_display": (0, -.28, .86), "retro_actuators": (0, 0, .42), "retro_brackets": (0, 0, .24), "retro_gps": (-.1, .25, .5),
            "retro_sonar": (.12, .25, .72), "retro_lidar": (.35, 0, .5), "retro_camera": (.62, 0, .22), "retro_estop": (0, -.4, .4),
            "blade0": (0, 0, -.0), "blade1": (0, 0, 0), "blade2": (0, 0, 0)}
-BIN_PIVOT = Vector((-1.110, 0, .440))
-DUMP_A, DUMP_T = (Vector(DIMS[k]) / 1000 for k in ("dump_anchor", "dump_pin"))
-CHUTE_AXIS = Vector((-.7567, 0, .6538))
-DUMP_DEG = 52
-# seconds: chute lets go, gap confirmed, raise 3 s, hold 2 s, lower 3 s, re-latch (attachments.py)
-T_REL, T_UP, T_HOLD, T_DOWN, T_LATCH, T_END = 1.0, 1.7, 4.7, 6.7, 9.7, 11.0
 
 
 # ------------------------------------------------------------------ materials
@@ -87,7 +81,7 @@ def build_materials():
 GROUP_MAT = {"body": "paint", "frame": "paint", "bars": "powder", "deck_shell": "paint", "bagger_frame": "paint", "deck_parts": "powder", "rims": "rim",
              "tyres_rear": "rubber", "tyres_front": "rubber", "casters": "powder", "seat": "vinyl", "controls": "plastic",
              "tank": "plastic", "engine": "engine", "accent": "yellow", "letters": "white", "blade": "steel", "chute": "plastic",
-             "bagger_chute": "plastic", "bagger_bins": "plastic", "chute_collar": "alu", "dump_act_body": "act", "dump_act_rod": "steel", "boom_asm": "alu",
+             "bagger_chute": "plastic", "bagger_bins": "plastic", "bagger_door": "alu", "bagger_pulleys": "steel", "bagger_belt": "rubber", "bagger_cover": "plastic", "chute_collar": "alu", "dump_act_body": "act", "dump_act_rod": "steel", "boom_post": "alu", "boom_arm": "alu", "trim_head": "yellow", "trim_line": "yellow",
              "sprayer_frame": "powder", "sprayer_tank": "tankpoly", "retro_actuators": "act"}
 # assembly.scad colour helpers -> material, for groups that mix parts
 COLOR_MAT = {(140, 145, 153): "alu", (40, 140, 107): "sensor", (51, 56, 66): "box", (217, 46, 41): "estop", (12, 17, 25): "screen"}
@@ -181,17 +175,22 @@ def ease(t):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    film = SHOT in ("orbit", "explode", "dump")
+    film = SHOT in ("orbit", "explode")
     res = tuple(int(v) for v in opt.get("--res", "1920x1080").split("x"))
     if DRAFT:
         res = (res[0] // 2, res[1] // 2)
     setup(res, 32 if DRAFT else (28 if film else 256))
     M = build_materials()
     names = BASE + (RETRO if SHOT != "bare" else [])
-    names += BAGGER if SHOT == "dump" else BAGGER + ["boom_asm"] if SHOT == "rig" else SPRAYER + ["chute"] if SHOT == "tow" else ["chute"]   # never both: Gravely forbids towing with the bagger on
+    names += [n for n in BAGGER if n != "bagger_cover"] if SHOT == "belt" else BAGGER + ["boom_post", "boom_arm", "trim_head", "trim_line"] if SHOT == "rig" else SPRAYER + ["chute"] if SHOT == "tow" else ["chute"]   # never both: Gravely forbids towing with the bagger on
     if SHOT == "steering":                                 # covers off, to show the actuator mount
         names = ["frame", "bars", "retro_actuators", "retro_brackets"]
     ob = {n: load(n, M) for n in names}
+    if "boom_arm" in ob:                                   # drawn level in the CAD; lower it to the grass
+        h = Vector((DIMS["boom_h"][0], -DIMS["boom_h"][1], DIMS["boom_h"][2])) / 1000; r = math.radians(float(DIMS["boom_work"])); L = float(DIMS["boom_l"]) / 1000
+        tip = Vector((0, L * math.cos(r), -L * math.sin(r)))
+        ob["boom_arm"].matrix_world = Matrix.Translation(h) @ Matrix.Rotation(-r, 4, "X") @ Matrix.Translation(-h)
+        ob["trim_head"].location = tip - Vector((0, L, 0)); ob["trim_line"].location = h + tip - Vector((0, 0, float(DIMS["trim_drop"]) / 1000))
     for i in (-1, 0, 1) if SHOT != "steering" else ():
         b = load("blade", M); b.location = (DIMS["deck_x"] / 1000, i * DIMS["deck_w"] * .3 / 1000, .112)
         b.rotation_euler.z = math.radians(38 * i + 18); ob[f"blade{i + 1}"] = b
@@ -200,27 +199,10 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     s = bpy.context.scene
 
-    if "bagger_bins" in ob:                            # rotate about the dump pivot
-        ob["bagger_bins"].data.transform(Matrix.Translation(-BIN_PIVOT)); ob["bagger_bins"].location = BIN_PIVOT
-        for n in ("dump_act_body", "dump_act_rod"):    # the dump actuator swings about its lower pin
-            ob[n].data.transform(Matrix.Translation(-DUMP_A)); ob[n].location = DUMP_A
-
     def pose_explode(k):
         for n, v in EXPLODE.items():
             if n in ob and not n.startswith("blade"):
                 ob[n].location = Vector(v) * k
-
-    def pose_dump(t):
-        gap = ease((t - T_REL) / .4) * (1 - ease((t - T_LATCH - .1) / .4))
-        ob["chute_collar"].location = -CHUTE_AXIS * .025 * gap
-        up = ease((t - T_UP) / (T_HOLD - T_UP)) * (1 - ease((t - T_DOWN) / (T_LATCH - T_DOWN)))
-        ob["bagger_bins"].rotation_euler = (0, -math.radians(DUMP_DEG) * up, 0)
-        rest = DUMP_T - DUMP_A
-        now = BIN_PIVOT + Matrix.Rotation(-math.radians(DUMP_DEG) * up, 3, "Y") @ (DUMP_T - BIN_PIVOT) - DUMP_A
-        swing = math.atan2(now.x, now.z) - math.atan2(rest.x, rest.z)
-        for n in ("dump_act_body", "dump_act_rod"):
-            ob[n].rotation_euler = (0, swing, 0)
-        ob["dump_act_rod"].location = DUMP_A + now.normalized() * (now.length - rest.length)
 
     def frame(path):
         s.render.filepath = path; bpy.ops.render.render(write_still=True)
@@ -229,14 +211,14 @@ def main():
         cams = {"hero": (-40, 17, 8.3, (.33, 0, .62), 80), "bare": (-38, 20, 6.6, ctr, 78), "rear": (-142, 20, 8.3, (.33, 0, .62), 80),
                 "side": (-90, 11, 8.2, (.33, 0, .62), 80), "front": (-8, 12, 8.3, (.33, 0, .62), 80), "top": (-90, 89.9, 7.6, (.33, 0, .3), 78),
                 "exploded": (-40, 15, 10.4, (.33, 0, .98), 80), "rig": (-52, 22, 9.4, (-.1, 0, .5), 80), "tow": (-52, 22, 10.8, (-.55, 0, .45), 80),
-                "steering": (-72, 18, 2.9, (.30, -.20, .47), 80)}
+                "belt": (-50, 38, 2.5, (.70, -.60, .32), 62), "steering": (-72, 18, 2.9, (.30, -.20, .47), 80)}
         az, el, dist, tg, lens = cams[SHOT]
         if SHOT == "exploded":
             pose_explode(1)
         camera(polar(az, el, dist, tg), tg, lens)
         frame(os.path.join(OUT, SHOT + ".png"))
         return
-    dur = {"orbit": 8, "explode": 7, "dump": T_END}[SHOT]
+    dur = {"orbit": 8, "explode": 7}[SHOT]
     n = int(dur * FPS)
     a, b = (int(v) for v in opt.get("--frames", f"0:{n}").split(":"))
     step = int(opt.get("--step", 1))
@@ -247,14 +229,8 @@ def main():
         elif SHOT == "explode":
             pose_explode(ease((t - .7) / 1.8) * (1 - ease((t - 4.8) / 1.6)))
             camera(polar(-52 + 24 * t / dur, 15, 10.4, (.33, 0, .98)), (.33, 0, .98), 80)
-        else:
-            pose_dump(t)
-            z = ease((t - .1) / .8) * (1 - ease((t - T_UP + .2) / 1.4))        # push in on the joint as it lets go
-            z = max(z, ease((t - T_LATCH + .9) / .9) * (1 - ease((t - T_LATCH - .7) / .6)))
-            wide, close = Vector((-.45, 0, .62)), Vector((-.64, -.195, .984))
-            tg = wide.lerp(close, z)
-            camera(polar(-118 + 26 * z, 16 + 6 * z, 8.4 + (2.3 - 8.4) * z, tg), tg, 72)
         frame(os.path.join(OUT, f"{f:04d}.png"))
 
 
-main()
+if __name__ == "__main__":
+    main()

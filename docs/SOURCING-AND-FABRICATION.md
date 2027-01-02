@@ -26,6 +26,7 @@ Where to get the CAD, drawings, and parts — and how to have the retrofit brack
 | **Operator's manual 05278700B** (915256) | https://apache.ariens.com/manuals/05278700B_ENG.pdf | Published sizes, weight, tyre pressures, slope limits: p. EN-30 |
 | **Parts manual 05267900** (IKON XD) | https://apache.ariens.com/manuals/05267900.pdf | Page 6 is the 915256's own frame (51535000 orange = 51535100 red), p. 20 its steering levers |
 | Parts manual 05280200 (915248 / 915250 / 915230) | https://apache.ariens.com/manuals/05280200.pdf | Sister ZT X 52, same front axle 05198153 |
+| **Powered Bagger manual 05166400A** (815043, 42/52/60″) | https://apache.ariens.com/manuals/05166400A_ENG.pdf | Belt drive, blower, hose and hood layout. No dimensions |
 | Bagger + hitch manual 09688000B | https://apache.ariens.com/manuals/09688000B_ENG.pdf | 10° limit, trailer and tongue limits, no towing with the bagger |
 | Ariens/Gravely official portal (serial-gated) | https://www.ariens.com/en-us/manualsDownload | Enter serial for the exact OEM operator + parts manual |
 

@@ -1,42 +1,92 @@
-# Autonomous Zero-Turn Retrofit Kit
+# Autonomous Zero-Turn Mower
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-3fb950.svg)](LICENSE)
-[![Status: active build](https://img.shields.io/badge/status-active%20build-f0883e.svg)](#status--honest-limitations)
-[![Tests](https://img.shields.io/badge/tests-77%2F77-3fb950.svg)](software/tests)
+[![Status: being built](https://img.shields.io/badge/status-being%20built-f0883e.svg)](#what-works-and-what-does-not)
+[![Tests](https://img.shields.io/badge/tests-79%2F79-3fb950.svg)](software/tests)
 [![Autopilot: ArduPilot Rover](https://img.shields.io/badge/autopilot-ArduPilot%20Rover-5ab0ff.svg)](https://ardupilot.org/rover)
 [![Discussions](https://img.shields.io/badge/community-Discussions-3fb950.svg)](https://github.com/zohebzma2-cmyk/autonomous-mower/discussions)
 
-> **Most open-source mowers convert a toy robot-mower. This retrofits a 615 lb commercial gas zero-turn.**
+A kit that turns a 615 lb gas zero-turn, a Gravely ZT X 52, into a mower that drives itself. Printed brackets, one steel plate,
+about $1,650 in parts, and all the code. No drilling for the steering.
 
-![Orbit of the full assembly — every retrofit subsystem placed on the Gravely ZT X 52](cad/renders/hero-orbit.gif)
-*Parametric CAD, built to Gravely's published sizes (1610 mm wide · 1039 mm high · deck 1321 mm · tyres 508/279 mm) and its frame drawing — [stills and films](cad/renders/blender) · [simulation](sim/) · [part renders](gallery.html) · [carrier PCB](hardware/pcb/)*
+![The mower cutting a row, turning and starting the next](cad/renders/films/mow.webp)
+*CAD model driving a path logged from the real ArduPilot firmware in simulation, 1.6× speed. Grass and yard are scenery.*
 
-Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **RTK GPS + LiDAR + cameras + on-device AI** — weatherproofed to live outdoors, and **reproducible on any ZTR** by re-measuring a handful of dimensions.
+## Try it in one minute
 
-> **Status: 🔧 in active build.** Design, CAD, firmware, control software, and docs are complete and verified (77/77 tests). The machine is currently being built in person — parts on order, brackets printing, wiring the kill-chain first. This is a multi-month, safety-gated build, documented as it happens — not a plug-and-play kit.
+Needs only Python 3. Nothing to install, no mower required.
 
-**Confirmed reference machine:** Gravely **ZT X 52** · ~2021 · **Kohler 7000** (24 hp, 725 cc) · electric PTO clutch.
+```bash
+git clone --depth 1 https://github.com/zohebzma2-cmyk/autonomous-mower
+cd autonomous-mower
+./mower demo        # Windows: python software/companion/app.py --sim --port 8080
+```
 
-> 🏁 **New here? Start with [`docs/00-BUILD-MANUAL.md`](docs/00-BUILD-MANUAL.md)** — the end-to-end build sequence.
->
-> 🕹️ **Already RC-controlled (tracked / slope mower)?** [`docs/ADAPT-RC-MOWER.md`](docs/ADAPT-RC-MOWER.md). The Pixhawk drops in front of the stock drive controller, so you skip the actuators and ESP32.
->
-> 🚜 **Phase 3 — the whole rig:** [`docs/ATTACHMENTS.md`](docs/ATTACHMENTS.md) — self-dumping power bagger, rotating blower/trimmer boom, FIMCO tow sprayer with speed-proportional dosing, TPMS, self-start ignition + choke, and the no-rut 3-point turn planner (physics inside).
->
-> 📓 **How it evolved:** [`docs/DESIGN-LOG.md`](docs/DESIGN-LOG.md) — every iteration, every wrong turn, constraints A–Z.
-> **What's next:** [`docs/ROADMAP-75.md`](docs/ROADMAP-75.md) — 75 planned upgrades.
-> **Ordering:** [`cart/ORDER.md`](cart/ORDER.md) + machine-readable [`cart/ORDER-SHEET.csv`](cart/ORDER-SHEET.csv).
-> **Building:** [`docs/MEASURE.md`](docs/MEASURE.md) (the 10-minute caliper session — do this first) · [`docs/PRINT-QUEUE.md`](docs/PRINT-QUEUE.md) (40 printed parts, grams + hours) · [`docs/TOOLS.md`](docs/TOOLS.md) · [`docs/SUBSTITUTIONS.md`](docs/SUBSTITUTIONS.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
->
-> 🌐 **Interactive writeup:** [zohebalvi.com/projects/autonomous-mower](https://zohebalvi.com/projects/autonomous-mower.html) — 3D model, live control-UI demo, architecture, and the full parts list with order links.
+Your browser opens the real control app with a simulated mower. Arm it, draw a lawn, press go.
 
-> ⚠️ **A 52″ mower deck can kill.** Read [`docs/BUILD.md` §0 Safety](docs/BUILD.md) before powering anything. **Blades stay disconnected until drive + navigation + every failsafe is proven.**
+| Then | |
+|---|---|
+| `./mower setup` | installs OpenSCAD and the Python tools, no sudo |
+| `./mower cad` | opens the whole machine in OpenSCAD |
+| `./mower stl` | exports every part to print |
+| `./mower check` | runs every check: tests, types, collisions, fits, drawings |
+| `./mower sitl` | puts the real ArduPilot firmware behind the same app ([setup](software/dev/SITL.md)) |
+| `./mower films` | re-renders everything you see here (Blender, ffmpeg) |
 
----
+> ⚠️ **A 52″ mower deck can kill.** Read [`docs/BUILD.md` §0](docs/BUILD.md) before powering anything. Blades stay disconnected
+> until drive, navigation and every failsafe is proven.
 
-## The architecture in one line
+## What works and what does not
 
-**ArduPilot Rover** on a Pixhawk 6C owns drive + RTK navigation + the failsafe chain (skid-steer fits a ZTR natively); a **Raspberry Pi 5 + Hailo-8L** (13 TOPS) rides shotgun for LiDAR obstacle-stop and camera AI, talking to the FC over MAVLink; an **ESP32** closes the lap-bar position loop the autopilot can't drive directly. One web UI serves both an iPad over WiFi and an on-unit touchscreen.
+| | State |
+|---|---|
+| Control app, route planner, safety rules | Runs today in simulation, 79 tests |
+| ArduPilot setup | Tested against the real Rover 4.7.1 firmware in simulation |
+| Steering controller (ESP32) | Written, compiles, not yet on a mower |
+| Brackets and steering mount | Modelled, collision-checked and stress-checked. **Not yet fitted to a real machine** |
+| Carrier circuit board | Routed, passes KiCad's checks. Not yet made |
+| Camera vision | Code in place, **no trained model yet** |
+| Bagger, trimmer, sprayer | Design and simulation only |
+| The mower | Being built. Parts on order |
+
+Some frame sizes are read off Gravely's drawings. [`docs/MEASURE.md`](docs/MEASURE.md) is a 10-minute list to measure on
+yours **before you print or cut**.
+
+## See it
+
+| | |
+|---|---|
+| ![Bagger tipping, clippings falling out](cad/renders/films/dump.webp)<br>**Bagger that empties itself.** The chute lets go, the bins tip, the rear door drops open. The clippings are a physics simulation; the near side is drawn clear. [How it works](docs/ATTACHMENTS.md) | ![Trimmer working along a fence](cad/renders/films/trim.webp)<br>**Trimmer arm.** Cuts the 40 cm along a fence the deck cannot reach. Posed animation |
+| ![Steering actuator with the covers off](cad/renders/blender/steering.png)<br>**Steering.** A steel plate under the stock handle bolts, an actuator, and a clamp on the frame rail | ![Blower belt drive with the cover off](cad/renders/blender/belt.png)<br>**Bagger blower drive,** cover off: a belt from the blade spindle, twisted a quarter turn |
+
+More: [stills and films](cad/renders/blender) · [every printed part](gallery.html) · [circuit board](hardware/pcb/) · [spin the 3D model on the project page](https://zohebalvi.com/projects/autonomous-mower.html)
+
+### Day one to now
+
+| 26 June 2026 | 11 July | 30 December | Now |
+|---|---|---|---|
+| ![](cad/renders/history/1-2026-06-26.jpg) | ![](cad/renders/history/4-2026-07-11.jpg) | ![](cad/renders/history/6-2026-12-30.jpg) | ![](cad/renders/history/8-now.jpg) |
+
+All eight versions, and what was wrong with each: [`docs/DESIGN-LOG.md`](docs/DESIGN-LOG.md).
+
+## Build one
+
+1. **Measure** your machine: [`docs/MEASURE.md`](docs/MEASURE.md), then put the numbers in [`cad/params.scad`](cad/params.scad), section 1.
+   Starting points for other mowers are in [`cad/profiles/`](cad/profiles). Everything regenerates around your numbers.
+2. **Order**: [`cart/ORDER.md`](cart/ORDER.md) ([spreadsheet](cart/ORDER-SHEET.csv)). About $1,644, or $1,812 with the second GPS antenna.
+3. **Print and cut**: `./mower stl`, then [`docs/PRINT-QUEUE.md`](docs/PRINT-QUEUE.md) for grams and hours. The steel plate and STEP files are in the
+   [fabrication package](https://github.com/zohebzma2-cmyk/autonomous-mower/releases/tag/fabrication-2026-07-10).
+4. **Wire the e-stop chain first**: [`docs/WIRING.md`](docs/WIRING.md).
+5. **Flash**: `firmware/lapbar_controller/` to the ESP32, `firmware/ardupilot/rover_params.parm` in Mission Planner.
+6. **Install** the app on the Pi: [`software/dev/DEPLOY.md`](software/dev/DEPLOY.md).
+7. **Follow the order** in [`docs/00-BUILD-MANUAL.md`](docs/00-BUILD-MANUAL.md). Each phase has a test to pass before the next.
+
+Already have a remote-control slope mower? You can skip the actuators and the ESP32: [`docs/ADAPT-RC-MOWER.md`](docs/ADAPT-RC-MOWER.md).
+
+## How it fits together
+
+ArduPilot Rover on a Pixhawk 6C does the driving, GPS navigation and failsafes. An ESP32 holds the steering levers where ArduPilot wants
+them. A Raspberry Pi 5 plans routes, reads the sensors and serves the app to a tablet.
 
 ```
         ┌───────────── SENSE ─────────────┐   ┌────── THINK ──────┐   ┌──── ACT ────┐
@@ -47,9 +97,24 @@ Turn a seated zero-turn mower into a self-driving, iPad-controlled robot — **R
                                            └───────────────────────┘   (blades)
 ```
 
----
+**Accuracy** comes from RTK GPS: about ±2 cm position. A second antenna adds heading to about 0.4°, so rows start straight. These are the
+receiver's figures, not measurements from this mower. In simulation the steering actuator matters more than the GPS:
+the 150 lb version misses 12 % of the grass, the faster 110 lb one 4.7 % ([`sim/`](sim/)).
 
-## The machine — down to the millimetre
+**Safety** is layered so that one failure does not leave it moving:
+
+1. A wired e-stop cuts the drive and blade relays, whatever the software does.
+2. A separate radio kill switch.
+3. The software holds past the slope limit: 15°, or 10° with the bagger or a trailer. Obstacle stop needs the trained camera model, and the
+   overhead sensor has no driver yet, so both work in simulation only.
+4. On e-stop or a lost signal the ESP32 centres the levers and ArduPilot holds.
+
+**Routes**: drive it once and it repeats, or draw the edge and it plans the rows, around beds and trees, in L and U-shaped yards, with turns
+that do not tear the grass.
+
+![Planned rows on a U-shaped yard, before and after, and around a flower bed](docs/coverage-plan.svg)
+
+## The machine
 
 Width, height, deck, tyres, weight and limits are Gravely's published figures. The frame is measured off Gravely's
 parts drawing of this machine's own frame; the casters come from a sister ZT X 52 with the same front axle.
@@ -74,154 +139,32 @@ and 60 in models, so the 114 mm difference stays open until somebody tapes one: 
 
 Retrofit parts are modeled to their datasheets — e.g. the **PA-14P actuator** (retracted 241.6 mm, 17.8 mm rear eye, Ø19.8 mm rod end, 6.35 mm pins), **simpleRTK2B** (68.58 × 53.34 mm, Arduino-Uno footprint), **RPLidar A1M8** (teardrop 96.74 × 70.28 mm base). See [`cad/params.scad`](cad/params.scad).
 
----
+## What is where
 
-## What's in the repo
-
-```
-autonomous-mower/
-├── docs/
-│   ├── 00-BUILD-MANUAL.md   ← START HERE — Phase 0–6 build sequence
-│   ├── BUILD.md             ← full build & SAFETY spec (architecture, training, go/no-go)
-│   ├── WIRING.md            ← power distribution, kill-chain, per-module pinouts
-│   ├── PRINT_GUIDE.md       ← per-part orientation, brim, supports, plate batching
-│   └── wiring-diagram.svg
-├── cad/                     ← parametric OpenSCAD — 40 print-ready parts + 1 steel plate
-│   ├── params.scad          ← ★ MASTER PARAMETERS — edit SECTION 1 to fit any ZTR
-│   ├── assembly.scad        ← whole machine; SHOW=all|body|black|retro for multi-material export
-│   ├── mower.scad           ← parametric mower mock (context)
-│   ├── {enclosure,actuator_brackets,gps_mast,lidar_mount,camera_mount,controls_bracket,badge,attachments_brackets,sensor_mounts}.scad
-│   ├── export_stl.sh        ← export every PRINT_* part + bed-fit gate (rejects > 145 mm)
-│   ├── bake_brims.sh        ← welds a bed-adhesion brim onto every part
-│   ├── render_gallery.sh · render_hero.py ← gallery stills · README orbit GIF + social card
-│   └── stl/ · renders/ · vendor/
-├── software/
-│   ├── companion/           ← Python: app.py (HTTP+SSE), safety.py, vision.py, missions.py, mav.py
-│   ├── ui/                  ← the control UI (iPad + on-unit kiosk)
-│   ├── tests/               ← 74 stdlib tests (safety, geofence, attachments, turns, coverage, keep-outs, vision, mission encoding)
-│   └── deploy/              ← systemd service + Chromium kiosk autostart
-├── firmware/
-│   ├── lapbar_controller/   ← ESP32: FC-PWM → pot → BTS7960 position loop, fail-to-neutral
-│   └── ardupilot/           ← rover_params.parm (skid-steer, RTK, geofence, moving-baseline)
-├── hardware/pcb/            ← ★ MowerCarrier: power + kill-chain + ESP32 carrier board
-│   └── kicad/               ← generated KiCad 9 project (ERC/DRC clean) + Gerbers — read REVIEW.md before fab
-│   ├── schematic.svg · layout.svg · render-*.png   ← exported from the KiCad project
-│   └── README.md · netlist.md · BOM.md · FABRICATION.md
-└── cart/                    ← ORDER.md (real BOM + links), order.html
-```
-
----
-
-## Quickstart
-
-### CAD → STL
-```bash
-cd cad
-# 1. Edit params.scad SECTION 1 to your machine — start from a profile in cad/profiles/
-#    (zt-x-52.scad = the reference build; generic-60in.scad = commercial-class starting point)
-#    or generate your block interactively: zohebalvi.com/mower → "Adapt it to YOUR mower"
-openscad assembly.scad          # see the whole machine
-./export_stl.sh                 # export all printable parts + bed-fit check
-./bake_brims.sh                 # weld brims for adhesion
-./render_gallery.sh             # machine stills; python3 render_hero.py re-shoots the orbit GIF (needs Pillow)
-# slice cad/stl/brim/*.stl in FlashPrint for the Adventurer 3 (ASA or PETG)
-```
-
-### Dev setup (once — user-level, no sudo/Homebrew)
-```bash
-./scripts/setup-dev.sh            # uv + Python 3.12 .venv + OpenSCAD (+ --kicad: KiCad, Freerouting, arduino-cli)
-./scripts/check.sh --full --sitl  # every gate: tests, mypy, CAD asserts, renders, docs, SITL end-to-end
-```
-
-### Control software (runs today, no hardware)
-```bash
-python3 software/companion/app.py --sim --port 8080
-# open http://localhost:8080 — arm, draw a zone, run a coverage mission in simulation
-python3 software/tests/test_backend.py       # 77/77
-./scripts/sitl.sh                 # the REAL ArduPilot Rover 4.7.1 firmware (SITL) behind the same UI
-```
-
-### Firmware
-- **ESP32:** flash `firmware/lapbar_controller/lapbar_controller.ino` (Arduino IDE / arduino-cli).
-- **ArduPilot:** load `firmware/ardupilot/rover_params.parm` in Mission Planner (skid-steer + RTK + failsafes; moving-baseline block commented for the dual-antenna heading upgrade).
-
----
-
-## Training — all three, built in order
-
-1. **Teach-and-repeat** — drive the path once, it repeats the RTK track.
-2. **Boundary → auto-coverage** — drive the perimeter, the planner fills it with rows and uploads them as an ArduPilot AUTO mission. It handles real yards: L/U shapes (cell decomposition, routed transits), rows along the direction with the fewest turns, **keep-outs** (beds, trees, the shed — or spots the sonar keeps hitting), no-rut turns with **perimeter laps** for the headland, and shows m², minutes and % covered before it moves.
-
-   ![coverage planner: before/after on a U-shaped yard, and a keep-out](docs/coverage-plan.svg)
-3. **AI learns the yard** — the camera/LiDAR model refines a semantic map over runs (Hailo).
-
----
-
-## Precision
-
-The upgrade that matters is **dual-antenna moving-baseline heading**. One RTK antenna gives a great position but a noisy heading at a standstill; a second antenna on a ≥ 500 mm baseline fixes heading geometrically (~0.4°), turning ~10 cm cross-track into a few cm. Config in `firmware/ardupilot/rover_params.parm`.
-
-| | |
+| Folder | |
 |---|---|
-| Position | **±2 cm** RTK-fixed (u-blox ZED-F9P) |
-| Heading | **~0.4°** moving-baseline (dual antenna) |
-| Cross-track | few cm, row to row |
-| On-device AI | **13 TOPS** (Hailo-8L), INT8, < 30 ms target, no cloud (model training is hardware-gated) |
+| [`docs/`](docs/) | Build manual, safety, wiring, measuring, attachments, design history |
+| [`cad/`](cad/) | OpenSCAD source, 40 printed parts, one steel plate, drawings, renders |
+| [`software/`](software/) | The app: Python backend, tablet interface, tests, Pi install |
+| [`firmware/`](firmware/) | ESP32 steering controller, ArduPilot parameters |
+| [`hardware/pcb/`](hardware/pcb/) | Carrier board, KiCad. Read [`REVIEW.md`](hardware/pcb/kicad/REVIEW.md) before ordering |
+| [`sim/`](sim/) | Physics: steering, stress, mowing, dumping |
+| [`cart/`](cart/) | Parts list with links |
+| [`scripts/`](scripts/) | Checks that keep all of the above in step |
 
----
+[Changelog](docs/CHANGELOG.md) · [75 planned upgrades](docs/ROADMAP-75.md) · [tools](docs/TOOLS.md) · [substitutions](docs/SUBSTITUTIONS.md)
 
-## Safety — a layered kill chain (wire & test this FIRST)
+## Related projects
 
-No single failure leaves the machine moving. Blades stay disconnected until every layer is proven.
+- [OpenMower](https://github.com/ClemensElflein/OpenMower) and [Ardumower / Sunray](https://github.com/Ardumower/Sunray): the established open-source
+  projects, for small electric robot mowers. If that is your yard, start there.
+- [ArduPilot Rover](https://ardupilot.org/rover), which this runs on, and its [robot-mower thread](https://discuss.ardupilot.org/t/robot-mower-based-on-ardurover/61999).
+- [Acorn](https://github.com/Twisted-Fields/acorn-precision-farming-rover) and [FarmBot](https://github.com/farmbot).
 
-1. **Physical e-stop** (normally-closed) — in series with the drive relay + PTO relay; cuts power independent of any code.
-2. **RC kill** — an independent FlySky channel → ArduPilot RC failsafe → HOLD + disarm.
-3. **Software interlock** (`safety.py`) — on a real autopilot it puts the mower in HOLD past the slope limit (15°, or 10° with the bagger or sprayer on). Obstacle stop needs a trained Hailo model. The overhead sonar (1.6 m) has no driver yet and runs in simulation only.
-4. **Fail-to-neutral** — on e-stop or signal loss the ESP32 drives the lap bars to center, then coasts; ArduPilot failsafes (GPS loss, geofence, low battery) hold.
+## Help out
 
-Full pinout + kill-chain wiring in [`docs/WIRING.md`](docs/WIRING.md).
+The most useful thing you can add is measurements for another mower. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
+[Discussions](https://github.com/zohebzma2-cmyk/autonomous-mower/discussions).
 
----
-
-## Bill of materials
-
-Real, in-stock parts — verified against live listings, no fabricated SKUs. Two tiers: **functional ≈ $1,644**, or **precision ≈ $1,812** with the dual-antenna heading kit. Full itemized sheet with links in [`cart/ORDER.md`](cart/ORDER.md).
-
-- **Navigation / compute:** Pixhawk 6C ([Holybro](https://holybro.com/products/pixhawk-6c)) · simpleRTK2B + ANN-MB-00 ([ArduSimple](https://www.ardusimple.com/product/simplertk2b/)) · Pi 5 + Hailo AI HAT+ ([PiShop](https://www.pishop.us/product/raspberry-pi-ai-hat-13-tops/))
-- **Perception:** RPLidar A1M8 · 2× Pi Camera 3 · JSN-SR04T ultrasonic
-- **Steering / drive:** 2× Progressive Automations PA-14P · 2× BTS7960 · ESP32
-- **Safety / power:** IP65 NC e-stop · 40 A relays · PM02 power module · fuse block · bucks
-
----
-
-## Adapting to another zero-turn
-
-Open [`cad/params.scad`](cad/params.scad) → **SECTION 1**, re-measure the lap bars / frame / seat, re-render, re-slice. That's the whole port — the mounts, brackets, and masts regenerate around your numbers. Toro, Bad Boy, Spartan, Ferris, Scag, etc.
-
----
-
-## Status & honest limitations
-
-Design + CAD + firmware + control software + docs are complete and verified (77/77 tests). The build is **in progress in person**. Remaining work is hardware-gated: SITL/on-FC validation of the MAVLink handshake, training the Hailo `.hef` model, and the future fleet/RaaS layer. See [`docs/BUILD.md §12`](docs/BUILD.md).
-
-## Related open-source mowers & rovers
-
-This project stands on the shoulders of a great open community — go star these too:
-
-- **[OpenMower](https://github.com/ClemensElflein/OpenMower)** (Clemens Elflein) — the flagship: retrofits *consumer* robot mowers with a custom mainboard + RTK + ROS. Same RTK/Pi/vision philosophy; we take it to a full-size gas ZTR.
-- **[Ardumower / Sunray](https://github.com/Ardumower/Sunray)** — the original DIY-mower ecosystem; Sunray pioneered RTK-without-a-perimeter-wire.
-- **[ArduPilot Rover](https://ardupilot.org/rover)** — the autopilot this build runs. The [robot-mower threads](https://discuss.ardupilot.org/t/robot-mower-based-on-ardurover/61999) on their Discourse are the best place to talk shop.
-- **[Twisted Fields — Acorn](https://github.com/Twisted-Fields/acorn-precision-farming-rover)** & **[FarmBot](https://github.com/farmbot)** — adjacent open outdoor-autonomy / ag-robotics done well.
-
-## Community & contributing
-
-- 💬 **[GitHub Discussions](https://github.com/zohebzma2-cmyk/autonomous-mower/discussions)** — *Show & Tell* your ZTR build, ask in *Q&A*, propose *Ideas*, follow *Build logs*.
-- 🔧 **Adapting to a different zero-turn?** That's the whole point — a new machine profile is the most valuable contribution you can make. See [`Adapting to another zero-turn`](#adapting-to-another-zero-turn) and open a PR with your `params.scad` SECTION 1.
-- 🛠️ **Custom carrier PCB** — the power/kill-chain/ESP32 board lives in [`hardware/pcb/`](hardware/pcb/): a routed, ERC/DRC-clean KiCad 9 project generated from one Python file, with Gerbers ready for review ([`REVIEW.md`](hardware/pcb/kicad/REVIEW.md) first). Remix it for your machine.
-- See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the safety-gated workflow. Good first issues are labeled `good first issue`.
-
-## License & safety
-
-Open source under the [MIT License](LICENSE). ⚠️ **This drives a machine with large blades that can kill** — it's released for education/research; you are solely responsible for safe construction, testing, supervision, and local-law compliance. Keep blades disconnected until every failsafe is proven.
-
-*A personal robotics project by [Zoheb Alvi](https://zohebalvi.com).*
+[MIT License](LICENSE). Released for education and research. You are responsible for building, testing and supervising it safely and
+legally. By [Zoheb Alvi](https://zohebalvi.com).

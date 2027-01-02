@@ -254,7 +254,7 @@ def handle_command(cmd, args=None):
         ok, why = attachments.can_dump(d)
         if not ok:
             return False, why
-        S.update(bagger={**d["bagger"], "state": "releasing", "t": 0.0, "open_s": 0.0},
+        S.update(bagger={**d["bagger"], "state": "releasing", "t": 0.0, "open_s": 0.0, "tries": 0},
                  msg="bagger: releasing chute")
         return True, "dumping"
     if cmd == "bagger":                            # operator declares it fitted / removed
@@ -416,6 +416,7 @@ def sim_loop():
         if bag.get("attached"):
             if bag.get("state") not in (None, "idle"):
                 bag["chute"] = attachments.sim_chute(bag)
+                bag["residual_pct"] = 0.0 if bag["state"] == "latching" else None      # simulated load cell
                 bag, note = attachments.bagger_step(bag, 0.2)
                 if note:
                     upd["msg"] = note

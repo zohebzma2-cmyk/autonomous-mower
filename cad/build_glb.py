@@ -45,6 +45,10 @@ ATTACH_GROUPS = {
     "dump_act_body": (RETRO_MAT,                              (-0.40, 0.28,  0.00)),
     "dump_act_rod":  (BLADE_MAT,                              (-0.40, 0.28,  0.00)),
     "bagger_bins":   (([0.09, 0.09, 0.10, 1.0], 0.05, 0.75), (-0.40, 0.28,  0.00)),
+    "bagger_door":   (RETRO_MAT,                              (-0.40, 0.28,  0.00)),
+    "bagger_pulleys":(BLADE_MAT,                              (-0.10, 0.34,  0.10)),
+    "bagger_belt":   (([0.03, 0.03, 0.03, 1.0], 0.00, 0.90), (-0.10, 0.34,  0.10)),
+    "bagger_cover":  (([0.09, 0.09, 0.10, 1.0], 0.05, 0.75), (-0.10, 0.52,  0.10)),
     "bagger_chute":  (([0.09, 0.09, 0.10, 1.0], 0.05, 0.75), (-0.10, 0.34,  0.10)),
     "chute_collar":  (RETRO_MAT,                              (-0.22, 0.34,  0.05)),
     "boom_asm":      (RETRO_MAT,                              ( 0.28, 0.22, -0.30)),
@@ -70,12 +74,13 @@ BLADE_EXPLODE = (0.0, -0.30, 0.0)                    # blades drop out of the de
 BIN_PIVOT_MM = np.array([-1110.0, 0.0, 440.0])
 # dump actuator pins at rest (mower.scad DUMP_A / DUMP_T); body and rod swing about the lower one
 DUMP_A_MM, DUMP_T_MM = np.array([-710.0, 0.0, 285.0]), np.array([-927.0, 0.0, 560.0])
-PIVOTS = {"bagger_bins": BIN_PIVOT_MM, "dump_act_body": DUMP_A_MM, "dump_act_rod": DUMP_A_MM}
+DOOR_MM = np.array([-1132.0, 0.0, 992.0])            # rear door hinge, mower.scad DOOR_H
+PIVOTS = {"bagger_bins": BIN_PIVOT_MM, "bagger_door": DOOR_MM, "dump_act_body": DUMP_A_MM, "dump_act_rod": DUMP_A_MM}
 # magnetic chute joint: the collar slides back along the joint axis before the bins move
-CHUTE_AXIS_MM = np.array([-0.7567, 0.0, 0.6538])     # mower.scad CHUTE_N
+CHUTE_AXIS_MM = np.array([-0.81007, 0.0, 0.58633])     # mower.scad CHUTE_N
 CHUTE_SLIDE_MM = 25.0
 DUMP_ANGLE_DEG = 52.0
-DUMP_TIMES = [0.0, 0.7, 3.7, 5.7, 8.7, 9.4]          # chute lets go, raise 3s, hold 2s, lower 3s, re-latch
+DUMP_TIMES = [0.0, 0.7, 3.7, 5.7, 8.7, 9.4]          # chute lets go, raise, hold, lower, re-latch. Four times faster than the real 12 s lift
 # blade_pos() from mower.scad: [M_DECK_X, i*M_DECK_W*0.3, 112] for i in -1/0/1 (mm)
 BLADE_POS_MM = [np.array([650.0, i * 1321 * 0.3, 112.0]) for i in (-1, 0, 1)]
 SPIN_PERIOD = 0.6                                    # seconds per revolution
@@ -194,7 +199,7 @@ def inject_animations(path, blade_names, blade_bases):
 
     # ---- assemble (#11): parts fly IN, staggered in build order, 8s ----------
     order = ["retro_brackets", "retro_brain", "retro_actuators", "retro_gps", "retro_lidar", "retro_camera",
-             "retro_estop", "retro_sonar", "retro_display"] + list(blade_names) + ["bagger_frame", "dump_act_body", "dump_act_rod", "bagger_bins", "bagger_chute", "chute_collar", "boom_asm"]
+             "retro_estop", "retro_sonar", "retro_display"] + list(blade_names) + ["bagger_frame", "dump_act_body", "dump_act_rod", "bagger_bins", "bagger_door", "bagger_chute", "bagger_pulleys", "bagger_belt", "bagger_cover", "chute_collar", "boom_asm"]
     offs = dict(RETRO_SUBS); offs.update({n: BLADE_EXPLODE for n in blade_names})
     offs.update({k: v[1] for k, v in ATTACH_GROUPS.items()})
     bases = {n: [0.0, 0.0, 0.0] for n in order}
@@ -232,23 +237,24 @@ def inject_animations(path, blade_names, blade_bases):
     up = np.concatenate([[0], np.linspace(0, 1, 13), np.linspace(1, 0, 13), [0]])
     ta = np.concatenate([[0], np.linspace(DUMP_TIMES[1], DUMP_TIMES[2], 13), np.linspace(DUMP_TIMES[3], DUMP_TIMES[4], 13), [DUMP_TIMES[5]]])
     rest_v, r0 = DUMP_T_MM - DUMP_A_MM, DUMP_T_MM - BIN_PIVOT_MM
-    qa, pa = [], []
+    qa, pa, pd = [], [], []; d0 = DOOR_MM - BIN_PIVOT_MM              # the door hangs plumb, so only its hinge moves
     for u in up:
         w = a * u
         v = BIN_PIVOT_MM + [r0[0]*np.cos(w) - r0[2]*np.sin(w), 0, r0[0]*np.sin(w) + r0[2]*np.cos(w)] - DUMP_A_MM
+        pd.append(world_to_glb(BIN_PIVOT_MM + [d0[0]*np.cos(w) - d0[2]*np.sin(w), 0, d0[0]*np.sin(w) + d0[2]*np.cos(w)]))
         s = np.arctan2(v[2], v[0]) - np.arctan2(rest_v[2], rest_v[0])
         qa.append([0, 0, np.sin(s/2), np.cos(s/2)])
         pa.append(world_to_glb(DUMP_A_MM + v / np.linalg.norm(v) * (np.linalg.norm(v) - np.linalg.norm(rest_v))))
-    t_act = buf.accessor(ta, pygltflib.SCALAR); q_act = buf.accessor(np.array(qa), pygltflib.VEC4); p_act = buf.accessor(np.array(pa), pygltflib.VEC3)
+    t_act = buf.accessor(ta, pygltflib.SCALAR); q_act = buf.accessor(np.array(qa), pygltflib.VEC4); p_act = buf.accessor(np.array(pa), pygltflib.VEC3); p_door = buf.accessor(np.array(pd), pygltflib.VEC3)
     chan = lambda s, n, path: pygltflib.AnimationChannel(  # noqa: E731
         sampler=s, target=pygltflib.AnimationChannelTarget(node=node_idx[n], path=path))
     samp = lambda i, o, k="LINEAR": pygltflib.AnimationSampler(input=i, output=o, interpolation=k)  # noqa: E731
     glb.animations.append(pygltflib.Animation(name="dump",
         samplers=[samp(t_dump, q_dump), samp(t_dump, v_slide), samp(t_gone, v_gone, "STEP"),
-                  samp(t_act, q_act), samp(t_act, p_act)],
+                  samp(t_act, q_act), samp(t_act, p_act), samp(t_act, p_door)],
         channels=[chan(0, "bagger_bins", "rotation"), chan(1, "chute_collar", "translation"),
                   chan(2, "sprayer_frame", "scale"), chan(2, "sprayer_tank", "scale"),
-                  chan(3, "dump_act_body", "rotation"), chan(3, "dump_act_rod", "rotation"), chan(4, "dump_act_rod", "translation")]))
+                  chan(3, "dump_act_body", "rotation"), chan(3, "dump_act_rod", "rotation"), chan(4, "dump_act_rod", "translation"), chan(5, "bagger_door", "translation")]))
 
     buf.finish()
     glb.save(path)

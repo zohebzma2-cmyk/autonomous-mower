@@ -47,3 +47,7 @@ hardware/pcb/kicad/.sch_uuids.json
 hardware/pcb/kicad/*.dsn
 hardware/pcb/kicad/*.ses
 hardware/pcb/kicad/fab/gerbers/
+
+# ./mower build outputs
+build/
+cad/.rf_run.py

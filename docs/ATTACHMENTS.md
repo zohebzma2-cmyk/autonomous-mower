@@ -38,50 +38,68 @@ and increases steering scrub, long before a flat is visible.
 - Warn outside that range, with a little slack for gauge error; warnings stream in telemetry (`tire_warnings`) and show in
   the UI service strip. Advisory, not a movement block.
 
-## 3 · Power bagger (dump-from-seat → dump-from-anywhere)
+## 3 · Power bagger that empties itself
 
-**Gravely's limits** (bagger manual 09688000B), enforced in software: no slope over **10°** with the bagger on (15°
-without), **never tow with the bagger installed**, and the front counterweight must be fitted whenever it is.
+![Belt cover off: V-belt from the blade spindle, over two idlers, to the blower](../cad/renders/blender/belt.png)
 
-Twin rear bins on a rack, blower duct off the deck discharge — the Gravely Power Bagger /
-Exmark UltraVac pattern — with the manual dump lever replaced by an **electric actuator on
-the dump pivot** (same 12 V actuator family as the lap-bar units).
+**What is Gravely's.** The blower, its belt drive, hose and hood follow Gravely's Powered Bagger, model 815043, manual
+[05166400A](https://apache.ariens.com/manuals/05166400A_ENG.pdf). A second sheave bolts on top of the right-hand blade spindle. Its
+V-belt (07200042 for the 52″ deck) runs over two stacked idlers and twists a quarter turn to the blower's upright pulley. A spring
+lever tensions it and a cover with two knobs goes over the top. The manual has no dimensions, so the sizes here are
+read off its pictures: **measure the real kit before making anything.** Decks with serial 30000 or higher also need hitch kit 71514900.
 
-- Fill estimated from blade-on time scaled by camera grass coverage (`bagger_fill_step`)
-  until a bin-full sensor is fitted; ~18 min of heavy cut fills the bins (tune on grass).
-- **Dump interlocks** (tested in software): machine stopped · blade off · not already dumping ·
-  **tow sprayer unhitched** (it trails directly under the bins, so they would empty onto it).
-  Hitching the sprayer is likewise refused until the bins are down and the chute is latched.
-- **Magnetic chute joint, releases itself before the bins move.** The duct meets the bin inlet at a
-  face held by four Ø25 power-to-release magnets, so it stays shut with no power. To dump, the magnets
-  are pulsed, springs push the collar back 25 mm, and a reed switch has to confirm the gap *before*
-  the bins may rise. If it does not open within 2 s the cycle stops with a fault and the bins stay put.
-  Cycle: release → raise 3 s → hold 2 s → lower 3 s → re-latch. Driving, resuming a route and
-  engaging the blades are blocked until the chute reports latched again.
-- The dump actuator sits in the gap between the bins: 350 mm retracted to 534 mm at 52°, inside the
-  8″ PA-14 class range (343–546 mm). `sim/dump_sweep.py` tips the bins through the whole arc and finds
-  no contact with the rack, duct, collar, engine, seat, tank or tyres in the CAD.
-- **Design only so far:** the joint has not been printed, pull-tested or wired. The companion has no
-  output driver for the dump or magnets yet, so on a real flight controller the bagger reports
-  "not fitted" and will not run the cycle.
-- Fall-cleanup mode is just a coverage route with the bagger fitted + a dump waypoint at
-  the pile: RTK drives to the pile, dumps itself, resumes.
+**What is ours.** Gravely's bagger has two mesh bags that you lift out and empty by hand. They cannot dump themselves. This
+design replaces them with two hard bins that tip together, with:
 
-## 4 · Blower + string-trimmer boom (edging on the same routes)
+- **one rear door across both bins**, hinged at the top. Its latch hooks under the pivot tube, so tipping the bins 3° frees it;
+  after that it hangs straight down and the whole back is open. It swings shut by itself on the way down.
+- **a floor sloped 15° towards the door**, so a 52° tip puts it at 67°.
 
-A rotating boom on the front corner carries a 12/24 V blower volute and the trimmer
-head. The slew ring (servo-driven) points the payload: trimmer down for edging passes
-along the geofence line, blower aimed at the driveway for the cleanup lap.
+**Does anything stay behind?** `./mower clippings` fills a bin with 1,101 clumps and tips it (MuJoCo). How strongly wet grass
+sticks to a wall is not published for this, so it is swept:
 
-- **Trimmer = the owned DeWalt 60V FLEXVOLT** — its brushless head mounts to the boom
-  tip, powered by its own FLEXVOLT pack riding the boom post (weatherproof boot). The
-  trigger is actuated by a relay in the attachment bank. **Fixed-line spool, no
-  bump-feed** — the machine can't bump the head, so a fixed-line conversion (or the
-  DeWalt QuickLoad spool pre-wound) is the right setup; line checks join the blade
-  service counter.
-- Boom angle clamped 0–270°.
-- **Trimmer gates like a blade** (tested): armed only, and ≤ 1.0 m/s — edging is a
-  slow-roll operation. E-stop drops both payload relays (and the trigger relay).
+| Clippings | Wall friction | Stick | Left, sloped floor | Left, flat floor |
+|---|---|---|---|---|
+| Dry | 0.35 | 0 Pa | 0 % | 0 % |
+| Damp | 0.60 | 20 Pa | 0 % | 0 % |
+| Wet | 0.80 | 60 Pa | 0 % | 0 % |
+| Soaked | 0.90 | 150 Pa | 0 % | 0.1 % |
+| Pasted on | 0.90 | 300 Pa | 0.7 % | 1.6 % |
+
+The clumps are round and do not felt together as real grass can, so this is a reason to build it, not proof. That is why the
+software checks:
+
+- **Empty check** (tested): a load-cell pin under the dump actuator weighs the bins after every dump. More than 3 % of a full
+  load left means tip again, up to three times, then tell the operator to clear it by hand. With no load cell it says so and
+  never reports "empty".
+- **Order of events** (tested): machine stopped, blade off, **sprayer unhitched** → the chute's magnets let go and springs push
+  it back 25 mm → a switch confirms the gap → lift 12 s → hold 3 s → lower 12 s → chute latches → weigh. No gap within 2 s is a
+  fault and the bins stay down. Driving and mowing stay blocked until the chute is latched again.
+- **Limits** (Gravely's bagger + hitch manual 09688000B, for the non-powered bagger): at most **10°** of slope with the bagger on (15° without), **never tow with it
+  installed**, and the front counterweight always fitted.
+- Fill is estimated from blade time and grass coverage until a real full-bin sensor exists.
+
+**Dump actuator: the 150 lb unit is too weak.** With a wet load (54 kg of grass and about 25 kg of bins, an estimate) the first
+degree of lift needs about 700 N, or 157 lb. Use one rated 300 lb or more with an 8″ stroke that fits between 343 and 546 mm pin to pin, at
+15 mm/s or faster. `sim/dump_sweep.py` tips the bins and the hanging door through the whole arc and finds no contact; the
+lowest point is the door, 241 mm off the ground.
+
+**Design only so far.** Nothing here has been built. The companion has no output driver for the dump, the magnets or the load
+cell, so on a real flight controller the bagger reports "not fitted" and will not run the cycle.
+
+## 4 · Trimmer and blower boom
+
+A post on the front-left caster carries the head of a DeWalt 60 V trimmer on a 655 mm arm.
+
+- **The arm lifts.** The first version held the head level, 54 cm up, where it could not touch grass. Now it drops to put the line
+  55 mm off the ground, and a second link keeps the head level all the way. Arm up is the driving position.
+- The line reaches 1.11 m from the machine's centre. The deck reaches 0.71 m, so it trims the 40 cm the deck cannot.
+- **Fixed line, no bump feed**: the machine cannot bump the head.
+- The guard covers the machine's side and is open towards the edge being cut.
+- **Gated like a blade** (tested): armed only, at most 1.0 m/s, off with the e-stop. Boom angle is limited to 0–270°.
+- A small blower on the same post clears the driveway.
+
+The lift and swing drives are not designed yet.
 
 ## 5 · FIMCO 30-gal tow sprayer (speed-perfect application)
 
@@ -156,7 +174,8 @@ aluminium (see `docs/SOURCING-AND-FABRICATION.md`) once the geometry is proven o
 | TPMS | "motorcycle TPMS external valve cap sensor USB/BLE" | $25–45 / 4 |
 | Starter relay | already in the order sheet (40 A SPDT family) | — |
 | Choke servo | "25 kg waterproof metal gear servo" (spare of the throttle unit) | $18 |
-| Dump actuator | Progressive Automations PA-14 family, 8″ stroke class | ~$130 |
+| Dump actuator | 8″ stroke, 300 lb or more, 343–546 mm pin to pin (the 150 lb PA-14 is too weak, see §3) | price it |
+| Load-cell pin | under the dump actuator, for the empty check | price it |
 | Chute magnets | "electro permanent magnet 25mm 12V power to release" ×4 + reed switch | $40–60 |
 | Blower | "12V 24V brushless blower fan high CFM" or repurposed EGO/leaf-blower head + ESC | $40–90 |
 | Trimmer | **owned DeWalt 60V FLEXVOLT** + trigger relay + fixed-line spool | $15 (relay + spool) |
